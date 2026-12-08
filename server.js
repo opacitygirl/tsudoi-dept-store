@@ -445,7 +445,7 @@ async function notifyApplicantApproved(req, entry, slug, editKey) {
   const url = `${baseUrlOf(req)}/shop.html?slug=${slug}`;
   const tenantUrl = `${baseUrlOf(req)}/tenant.html?slug=${slug}`;
   const keySection = editKey
-    ? `\n\n【店主用の編集ページ】\n商品の追加・変更や、お店の紹介文の編集は、こちらのページからご自身で行えます。\n編集ページ: ${tenantUrl}\n編集キー: ${editKey}\n※編集キーはパスワードのようなものです。他の人に教えず、大切に保管してください。`
+    ? `\n\n【店主用の編集ページ】\n商品の追加・変更や、お店の紹介文の編集は、こちらのページからご自身で行えます。\n編集ページ: ${tenantUrl}\n編集キー: ${editKey}\n※編集キーはパスワードのようなものです。他の人に教えず、大切に保管してください。\n\n【出店者ガイド】\nお店の運営方法はこちらにまとめています。\n${baseUrlOf(req)}/guide.html`
     : "";
   await sendMail(entry.email,
     `【つどい百貨店】出店が承認されました｜${entry.shopName}`,
