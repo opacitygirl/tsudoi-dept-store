@@ -35,7 +35,7 @@
   var sidebar = document.createElement("aside");
   sidebar.className = "sidebar";
   sidebar.innerHTML =
-    '<a class="sidebar-logo" href="index.html"><span class="logo-dot-red">●</span>つどい百貨店<span class="logo-dot-teal">●</span></a>' +
+    '<a class="sidebar-logo" href="index.html"><span class="logo-symbol" aria-hidden="true"><i class="c-red"></i><i class="c-yellow"></i><i class="c-teal"></i></span>つどい百貨店</a>' +
     '<div class="sidebar-logo-sub">TSUDOI DEPARTMENT STORE</div>' +
     '<div class="sidebar-section"><h4>メニュー</h4>' +
     '<a href="index.html">ホーム</a>' +

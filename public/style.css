@@ -755,3 +755,18 @@ footer { background: var(--navy); border-top: 2px solid var(--ink); }
   main { padding: 24px 16px 60px; }
   .fee-row { grid-template-columns: 82px 1fr 56px; gap: 9px; }
 }
+
+/* ロゴシンボル：集まる丸（2026-12-08 本人選択） */
+.site-header .logo::before, .site-header .logo::after { content: none; }
+.logo { display: inline-flex; align-items: center; gap: 9px; }
+.logo-symbol { position: relative; display: inline-block; width: 30px; height: 26px; flex: 0 0 auto; }
+.logo-symbol i { position: absolute; width: 17px; height: 17px; border-radius: 50%; opacity: .88; }
+.logo-symbol .c-red { left: 0; top: 0; background: var(--red); }
+.logo-symbol .c-yellow { right: 0; top: 0; background: var(--yellow); }
+.logo-symbol .c-teal { left: 6.5px; bottom: 0; background: var(--teal); }
+.sidebar-logo { display: flex; align-items: center; gap: 9px; }
+@media (max-width: 760px) {
+  .logo-symbol { width: 26px; height: 23px; }
+  .logo-symbol i { width: 15px; height: 15px; }
+  .logo-symbol .c-teal { left: 5.5px; }
+}
