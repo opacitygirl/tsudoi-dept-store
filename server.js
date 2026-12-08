@@ -218,16 +218,25 @@ function cleanImage(image) {
 }
 
 function cleanProductInput(body) {
-  const { name, price, description, image } = body || {};
+  const { name, price, description, image, stock } = body || {};
   const priceNum = Number(price);
   if (!name || !String(name).trim() || !priceNum || priceNum < 1 || priceNum > 10000000) {
     return { error: "商品名と正しい価格（1円〜10,000,000円）が必要です" };
+  }
+  // 在庫数：空欄・未指定なら null（無制限）、数値ならその数だけ販売し、0で売り切れ
+  let stockNum = null;
+  if (stock !== undefined && stock !== null && String(stock).trim() !== "") {
+    stockNum = Math.floor(Number(stock));
+    if (!Number.isFinite(stockNum) || stockNum < 0 || stockNum > 100000) {
+      return { error: "在庫数は0以上の数値で入力してください（空欄なら無制限）" };
+    }
   }
   return {
     name: String(name).trim().slice(0, 60),
     price: Math.floor(priceNum),
     description: String(description || "").slice(0, 500),
-    image: cleanImage(image)
+    image: cleanImage(image),
+    stock: stockNum
   };
 }
 
@@ -286,6 +295,21 @@ app.post("/webhook/stripe", express.raw({ type: "application/json" }), async (re
   orders.push(order);
   writeJson(ORDERS_FILE, orders);
   console.log("[order] 注文を記録: " + order.shopName + " / " + order.summary + " / ¥" + Number(order.total).toLocaleString("ja-JP"));
+
+  // 在庫の減算（在庫数が設定された商品のみ。重複Webhookでは上のチェックで止まるため二重に減らない）
+  const shopsForStock = readJson(SHOPS_FILE, []);
+  const stockShop = shopsForStock.find((s) => s.slug === order.shopSlug);
+  if (stockShop && items.length) {
+    let changed = false;
+    for (const it of items) {
+      const p = (stockShop.products || []).find((x) => x.id === Number(it.id) || x.name === it.name);
+      if (p && typeof p.stock === "number") {
+        p.stock = Math.max(0, p.stock - (Number(it.qty) || 1));
+        changed = true;
+      }
+    }
+    if (changed) writeJson(SHOPS_FILE, shopsForStock);
+  }
 
   const itemLines = items.length
     ? items.map((i) => `・${i.name} × ${i.qty}（¥${Number(i.price * i.qty).toLocaleString("ja-JP")}）`).join("\n")
@@ -734,9 +758,6 @@ app.post("/api/shops/:slug/create-checkout-session", async (req, res) => {
   if (!Array.isArray(cart) || cart.length === 0) {
     return res.status(400).json({ error: "カートが空です" });
   }
-  if (!stripe) {
-    return res.status(501).json({ error: "決済はまだ設定されていません（STRIPE_SECRET_KEY未設定）" });
-  }
 
   const lineItems = [];
   const itemsMeta = [];
@@ -745,8 +766,13 @@ app.post("/api/shops/:slug/create-checkout-session", async (req, res) => {
     const product = shop.products.find((p) => p.id === Number(item.id));
     if (!product) return res.status(400).json({ error: "商品が見つかりません: " + item.id });
     const qty = Math.max(1, Math.min(10, Number(item.quantity) || 1));
+    if (typeof product.stock === "number" && product.stock < qty) {
+      return res.status(400).json({ error: product.stock <= 0
+        ? "「" + product.name + "」は売り切れです"
+        : "「" + product.name + "」の在庫は残り" + product.stock + "点です" });
+    }
     total += product.price * qty;
-    itemsMeta.push({ name: product.name, qty, price: product.price });
+    itemsMeta.push({ id: product.id, name: product.name, qty, price: product.price });
     lineItems.push({
       price_data: {
         currency: "jpy",
@@ -757,6 +783,9 @@ app.post("/api/shops/:slug/create-checkout-session", async (req, res) => {
     });
   }
 
+  if (!stripe) {
+    return res.status(501).json({ error: "決済はまだ設定されていません（STRIPE_SECRET_KEY未設定）" });
+  }
   const baseUrl = process.env.BASE_URL || `${req.protocol}://${req.get("host")}`;
   const params = {
     payment_method_types: ["card"],
