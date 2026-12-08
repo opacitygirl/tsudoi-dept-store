@@ -319,9 +319,12 @@ app.get("/api/shops/:slug", (req, res) => {
 
 // ---- 出店申込 ----
 app.post("/api/applications", async (req, res) => {
-  const { shopName, ownerName, email, genre, floor, tagline, message, product } = req.body || {};
+  const { shopName, ownerName, email, genre, floor, tagline, message, product, agreed } = req.body || {};
   if (!shopName || !ownerName || !email || !product || !product.name || !product.price) {
     return res.status(400).json({ error: "必須項目が不足しています（店名・お名前・メール・最初の商品）" });
+  }
+  if (agreed !== true) {
+    return res.status(400).json({ error: "審査基準・出店ルールへの同意が必要です" });
   }
   const apps = readJson(APPS_FILE, []);
   const appEntry = {
@@ -332,6 +335,7 @@ app.post("/api/applications", async (req, res) => {
     tagline: tagline || "",
     message: message || "",
     product: { name: product.name, price: Number(product.price), description: product.description || "", image: cleanImage(product.image) },
+    agreedAt: new Date().toISOString(),
     status: "pending",
     createdAt: new Date().toISOString()
   };
