@@ -35,7 +35,8 @@
   var sidebar = document.createElement("aside");
   sidebar.className = "sidebar";
   sidebar.innerHTML =
-    '<a class="sidebar-logo" href="index.html">つどい百貨店</a>' +
+    '<a class="sidebar-logo" href="index.html"><span class="logo-dot-red">●</span>つどい百貨店<span class="logo-dot-teal">●</span></a>' +
+    '<div class="sidebar-logo-sub">TSUDOI DEPARTMENT STORE</div>' +
     '<div class="sidebar-section"><h4>メニュー</h4>' +
     '<a href="index.html">ホーム</a>' +
     '<a href="index.html#events">催事</a>' +
@@ -51,7 +52,8 @@
     '<a href="index.html?price=3000-10000#shops">¥3,000〜¥10,000</a>' +
     '<a href="index.html?price=10000-#shops">¥10,000〜</a></div>' +
     '<div class="sidebar-section"><h4>フロア</h4><div id="sidebar-floors"></div></div>' +
-    '<div class="sidebar-section"><h4>ショップ</h4><div id="sidebar-shops"></div></div>';
+    '<div class="sidebar-section"><h4>ショップ</h4><div id="sidebar-shops"></div></div>' +
+    '<div class="sidebar-fee"><strong>運営手数料 0%を目指す</strong><p>出店料・月額も0円。売れたときにかかるのは、決済会社の実費だけを目指しています。</p></div>';
   document.body.appendChild(sidebar);
 
   var FLOORS = ["B1F", "1F", "2F", "3F", "4F", "5F", "RF"];
