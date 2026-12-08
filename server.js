@@ -342,6 +342,32 @@ app.get("/api/shops/:slug", (req, res) => {
   res.json(publicShop(shop));
 });
 
+// 人気ランキング：注文数の多い商品順（上位8点）
+app.get("/api/ranking", (req, res) => {
+  const orders = readJson(ORDERS_FILE, []);
+  const shops = readJson(SHOPS_FILE, []);
+  const counts = {};
+  for (const o of orders) {
+    for (const it of (o.items || [])) {
+      const key = o.shopSlug + ":" + (it.id || it.name);
+      if (!counts[key]) counts[key] = { shopSlug: o.shopSlug, productId: it.id || null, name: it.name, qty: 0 };
+      counts[key].qty += Number(it.qty) || 1;
+    }
+  }
+  const ranking = Object.values(counts)
+    .sort((a, b) => b.qty - a.qty)
+    .map((c) => {
+      const shop = shops.find((x) => x.slug === c.shopSlug);
+      if (!shop) return null;
+      const product = (shop.products || []).find((p) => p.id === Number(c.productId) || p.name === c.name);
+      if (!product) return null;
+      return { shopSlug: shop.slug, shopName: shop.name, product, qty: c.qty };
+    })
+    .filter(Boolean)
+    .slice(0, 8);
+  res.json(ranking);
+});
+
 // ---- 出店申込 ----
 app.post("/api/applications", async (req, res) => {
   const { shopName, ownerName, email, genre, floor, tagline, message, product, agreed, sellerName } = req.body || {};
@@ -454,7 +480,8 @@ function approveApplication(id) {
     contactEmail: entry.email,
     editKey: generateEditKey(),
     stripeAccountId: null,
-    products: [{ id: 1, name: entry.product.name, price: entry.product.price, description: entry.product.description, image: entry.product.image || "" }]
+    createdAt: new Date().toISOString(),
+    products: [{ id: 1, name: entry.product.name, price: entry.product.price, description: entry.product.description, image: entry.product.image || "", createdAt: new Date().toISOString() }]
   };
   shops.push(shop);
   entry.status = "approved";
@@ -533,7 +560,7 @@ app.post("/api/admin/shops/:slug/products", requireAdmin, (req, res) => {
   const cleaned = cleanProductInput(req.body);
   if (cleaned.error) return res.status(400).json({ error: cleaned.error });
   const id = shop.products.length ? Math.max(...shop.products.map((p) => p.id)) + 1 : 1;
-  shop.products.push({ id, ...cleaned });
+  shop.products.push({ id, ...cleaned, createdAt: new Date().toISOString() });
   writeJson(SHOPS_FILE, shops);
   res.status(201).json({ ok: true, id });
 });
@@ -580,6 +607,7 @@ app.get("/api/tenant/:slug", requireTenant, (req, res) => {
     slug: s.slug, name: s.name, owner: s.owner, genre: s.genre, floor: s.floor,
     tagline: s.tagline || "", message: s.message || "",
     sellerName: s.sellerName || "", publicEmail: s.publicEmail || "",
+    sns: s.sns || { x: "", instagram: "", website: "" },
     color: s.color || "#1d2a4a",
     headerImage: s.headerImage || "", profileImage: s.profileImage || "",
     products: s.products || []
@@ -587,7 +615,7 @@ app.get("/api/tenant/:slug", requireTenant, (req, res) => {
 });
 
 app.put("/api/tenant/:slug", requireTenant, (req, res) => {
-  const { tagline, message, color, headerImage, profileImage, sellerName, publicEmail } = req.body || {};
+  const { tagline, message, color, headerImage, profileImage, sellerName, publicEmail, sns } = req.body || {};
   if (tagline !== undefined) req.tenantShop.tagline = String(tagline).slice(0, 120);
   if (message !== undefined) req.tenantShop.message = String(message).slice(0, 1000);
   if (sellerName !== undefined) req.tenantShop.sellerName = String(sellerName).trim().slice(0, 60);
@@ -603,6 +631,17 @@ app.put("/api/tenant/:slug", requireTenant, (req, res) => {
       return res.status(400).json({ error: "色の形式が正しくありません" });
     }
     req.tenantShop.color = String(color).toLowerCase();
+  }
+  if (sns !== undefined) {
+    const cleanUrl = (u) => {
+      const v = String(u || "").trim().slice(0, 300);
+      return /^https:\/\/[^\s]+$/.test(v) ? v : "";
+    };
+    req.tenantShop.sns = {
+      x: cleanUrl(sns && sns.x),
+      instagram: cleanUrl(sns && sns.instagram),
+      website: cleanUrl(sns && sns.website)
+    };
   }
   if (headerImage !== undefined) req.tenantShop.headerImage = cleanImage(headerImage);
   if (profileImage !== undefined) req.tenantShop.profileImage = cleanImage(profileImage);
@@ -639,7 +678,7 @@ app.post("/api/tenant/:slug/products", requireTenant, (req, res) => {
   if (cleaned.error) return res.status(400).json({ error: cleaned.error });
   const products = req.tenantShop.products || (req.tenantShop.products = []);
   const id = products.length ? Math.max(...products.map((p) => p.id)) + 1 : 1;
-  products.push({ id, ...cleaned });
+  products.push({ id, ...cleaned, createdAt: new Date().toISOString() });
   writeJson(SHOPS_FILE, req.allShops);
   res.status(201).json({ ok: true, id });
 });
