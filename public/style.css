@@ -472,3 +472,14 @@ footer a:hover { text-decoration: underline; }
   border: none; background: none; color: var(--red);
   font-weight: 800; cursor: pointer; font-size: 13px; padding: 4px;
 }
+
+/* 横スクロールの商品列（新着・ランキング） */
+.h-scroll {
+  display: flex;
+  gap: 18px;
+  overflow-x: auto;
+  padding: 6px 2px 16px;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+.h-scroll .product-card { flex: 0 0 215px; scroll-snap-align: start; }
