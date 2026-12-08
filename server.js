@@ -23,6 +23,7 @@ const SHOPS_FILE = path.join(DATA_DIR, "shops.json");
 const APPS_FILE = path.join(DATA_DIR, "applications.json");
 const ORDERS_FILE = path.join(DATA_DIR, "orders.json");
 const EVENTS_FILE = path.join(DATA_DIR, "events.json");
+const USERS_FILE = path.join(DATA_DIR, "users.json");
 
 // ---- データ保存 ----
 // DATABASE_URL がある場合：起動時にDBから読み込んでメモリに持ち、変更のたびにDBへ書き戻す。
@@ -30,7 +31,7 @@ const EVENTS_FILE = path.join(DATA_DIR, "events.json");
 let USE_DB = Boolean(process.env.DATABASE_URL);
 let pool = null;
 const memCache = {};
-const KEY_OF_FILE = { [SHOPS_FILE]: "shops", [APPS_FILE]: "applications", [ORDERS_FILE]: "orders", [EVENTS_FILE]: "events" };
+const KEY_OF_FILE = { [SHOPS_FILE]: "shops", [APPS_FILE]: "applications", [ORDERS_FILE]: "orders", [EVENTS_FILE]: "events", [USERS_FILE]: "users" };
 
 function readJson(file, fallback) {
   if (USE_DB) return memCache[file] !== undefined ? memCache[file] : fallback;
@@ -72,7 +73,7 @@ async function initData() {
     // テーブルが既にある等で作成が不要な場合は、続く読み込みで成否を判定する
     console.error("[db] テーブル作成で警告: " + e.message);
   }
-  for (const file of [SHOPS_FILE, APPS_FILE, ORDERS_FILE, EVENTS_FILE]) {
+  for (const file of [SHOPS_FILE, APPS_FILE, ORDERS_FILE, EVENTS_FILE, USERS_FILE]) {
     const key = KEY_OF_FILE[file];
     const r = await pool.query("SELECT value FROM tsudoi_store WHERE key = $1", [key]);
     if (r.rows.length) {
@@ -366,6 +367,177 @@ app.get("/api/ranking", (req, res) => {
     .filter(Boolean)
     .slice(0, 8);
   res.json(ranking);
+});
+
+
+// ---- 購入者アカウント（会員登録・ログイン・お気に入り） ----
+// パスワードは scrypt でハッシュ化して保存し、平文は保持しない。
+function hashPassword(password, salt) {
+  return crypto.scryptSync(String(password), salt, 64).toString("hex");
+}
+function publicUser(u) {
+  return {
+    id: u.id, name: u.name, email: u.email,
+    address: u.address || "", phone: u.phone || "",
+    favorites: u.favorites || { products: [], shops: [] },
+    createdAt: u.createdAt
+  };
+}
+function issueSession(user) {
+  const token = crypto.randomBytes(32).toString("hex");
+  user.sessions = (user.sessions || []).filter((x) => new Date(x.expiresAt) > new Date());
+  user.sessions.push({ tokenHash: crypto.createHash("sha256").update(token).digest("hex"), expiresAt: new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString() });
+  return token;
+}
+function requireUser(req, res, next) {
+  const auth = String(req.headers.authorization || "");
+  const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  if (!token) return res.status(401).json({ error: "ログインが必要です" });
+  const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+  const users = readJson(USERS_FILE, []);
+  const user = users.find((u) => (u.sessions || []).some((x) => x.tokenHash === tokenHash && new Date(x.expiresAt) > new Date()));
+  if (!user) return res.status(401).json({ error: "ログインの有効期限が切れています。再度ログインしてください" });
+  req.user = user;
+  req.allUsers = users;
+  next();
+}
+const loginAttempts = {};
+app.post("/api/auth/register", (req, res) => {
+  const { name, email, password, address, phone } = req.body || {};
+  const em = String(email || "").trim().toLowerCase();
+  if (!name || !String(name).trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) {
+    return res.status(400).json({ error: "お名前と正しいメールアドレスが必要です" });
+  }
+  if (!password || String(password).length < 8) {
+    return res.status(400).json({ error: "パスワードは8文字以上にしてください" });
+  }
+  const users = readJson(USERS_FILE, []);
+  if (users.some((u) => u.email === em)) {
+    return res.status(400).json({ error: "このメールアドレスはすでに登録されています。ログインしてください" });
+  }
+  const salt = crypto.randomBytes(16).toString("hex");
+  const user = {
+    id: "usr-" + Date.now().toString(36) + crypto.randomBytes(3).toString("hex"),
+    name: String(name).trim().slice(0, 60),
+    email: em,
+    address: String(address || "").slice(0, 200),
+    phone: String(phone || "").slice(0, 30),
+    salt,
+    passwordHash: hashPassword(password, salt),
+    favorites: { products: [], shops: [] },
+    sessions: [],
+    createdAt: new Date().toISOString()
+  };
+  const token = issueSession(user);
+  users.push(user);
+  writeJson(USERS_FILE, users);
+  res.status(201).json({ ok: true, token, user: publicUser(user) });
+});
+app.post("/api/auth/login", (req, res) => {
+  const { email, password } = req.body || {};
+  const em = String(email || "").trim().toLowerCase();
+  const now = Date.now();
+  const attempts = (loginAttempts[em] || []).filter((t) => now - t < 10 * 60 * 1000);
+  if (attempts.length >= 10) {
+    return res.status(429).json({ error: "ログイン試行が多すぎます。しばらく待ってからお試しください" });
+  }
+  const users = readJson(USERS_FILE, []);
+  const user = users.find((u) => u.email === em);
+  const ok = user && crypto.timingSafeEqual(
+    Buffer.from(hashPassword(password || "", user.salt), "hex"),
+    Buffer.from(user.passwordHash, "hex")
+  );
+  if (!ok) {
+    attempts.push(now);
+    loginAttempts[em] = attempts;
+    return res.status(401).json({ error: "メールアドレスまたはパスワードが違います" });
+  }
+  delete loginAttempts[em];
+  const token = issueSession(user);
+  writeJson(USERS_FILE, users);
+  res.json({ ok: true, token, user: publicUser(user) });
+});
+app.post("/api/auth/logout", requireUser, (req, res) => {
+  const token = String(req.headers.authorization || "").slice(7);
+  const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+  req.user.sessions = (req.user.sessions || []).filter((x) => x.tokenHash !== tokenHash);
+  writeJson(USERS_FILE, req.allUsers);
+  res.json({ ok: true });
+});
+app.get("/api/auth/me", requireUser, (req, res) => {
+  res.json({ user: publicUser(req.user) });
+});
+app.put("/api/auth/me", requireUser, (req, res) => {
+  const { name, address, phone } = req.body || {};
+  if (name !== undefined) {
+    if (!String(name).trim()) return res.status(400).json({ error: "お名前が必要です" });
+    req.user.name = String(name).trim().slice(0, 60);
+  }
+  if (address !== undefined) req.user.address = String(address).slice(0, 200);
+  if (phone !== undefined) req.user.phone = String(phone).slice(0, 30);
+  writeJson(USERS_FILE, req.allUsers);
+  res.json({ ok: true, user: publicUser(req.user) });
+});
+app.post("/api/auth/password-reset-request", async (req, res) => {
+  const em = String((req.body || {}).email || "").trim().toLowerCase();
+  const users = readJson(USERS_FILE, []);
+  const user = users.find((u) => u.email === em);
+  // 登録の有無が分からないよう、応答は常に同じにする
+  if (user) {
+    const token = crypto.randomBytes(32).toString("hex");
+    user.resetTokenHash = crypto.createHash("sha256").update(token).digest("hex");
+    user.resetExpiresAt = new Date(Date.now() + 3600 * 1000).toISOString();
+    writeJson(USERS_FILE, users);
+    const url = baseUrlOf(req) + "/mypage.html?reset=" + token;
+    await sendMail(em, "【つどい百貨店】パスワード再設定のご案内",
+      "つどい百貨店のパスワード再設定を受け付けました。\n\n下記のリンクから1時間以内に新しいパスワードを設定してください。\n" + url + "\n\n心当たりがない場合は、このメールを破棄してください。\n\nつどい百貨店");
+  }
+  res.json({ ok: true });
+});
+app.post("/api/auth/password-reset", (req, res) => {
+  const { token, password } = req.body || {};
+  if (!password || String(password).length < 8) {
+    return res.status(400).json({ error: "パスワードは8文字以上にしてください" });
+  }
+  const tokenHash = crypto.createHash("sha256").update(String(token || "")).digest("hex");
+  const users = readJson(USERS_FILE, []);
+  const user = users.find((u) => u.resetTokenHash === tokenHash && new Date(u.resetExpiresAt) > new Date());
+  if (!user) return res.status(400).json({ error: "再設定リンクが無効か、期限切れです" });
+  user.salt = crypto.randomBytes(16).toString("hex");
+  user.passwordHash = hashPassword(password, user.salt);
+  user.resetTokenHash = "";
+  user.resetExpiresAt = "";
+  user.sessions = [];
+  writeJson(USERS_FILE, users);
+  res.json({ ok: true });
+});
+app.post("/api/auth/favorites/toggle", requireUser, (req, res) => {
+  const { type, shopSlug, productId } = req.body || {};
+  const shops = readJson(SHOPS_FILE, []);
+  const shop = shops.find((s) => s.slug === shopSlug);
+  if (!shop) return res.status(404).json({ error: "お店が見つかりません" });
+  if (!req.user.favorites) req.user.favorites = { products: [], shops: [] };
+  let active;
+  if (type === "shop") {
+    const list = req.user.favorites.shops;
+    const i = list.indexOf(shopSlug);
+    if (i >= 0) { list.splice(i, 1); active = false; } else { list.push(shopSlug); active = true; }
+  } else if (type === "product") {
+    const product = (shop.products || []).find((p) => p.id === Number(productId));
+    if (!product) return res.status(404).json({ error: "商品が見つかりません" });
+    const list = req.user.favorites.products;
+    const i = list.findIndex((f) => f.shopSlug === shopSlug && f.productId === Number(productId));
+    if (i >= 0) { list.splice(i, 1); active = false; } else { list.push({ shopSlug, productId: Number(productId) }); active = true; }
+  } else {
+    return res.status(400).json({ error: "種類が正しくありません" });
+  }
+  writeJson(USERS_FILE, req.allUsers);
+  res.json({ ok: true, active, favorites: req.user.favorites });
+});
+app.get("/api/auth/orders", requireUser, (req, res) => {
+  const orders = readJson(ORDERS_FILE, []);
+  res.json(orders.filter((o) => String(o.email || "").toLowerCase() === req.user.email)
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))));
 });
 
 // ---- 出店申込 ----
@@ -826,8 +998,10 @@ app.post("/api/shops/:slug/create-checkout-session", async (req, res) => {
     return res.status(501).json({ error: "決済はまだ設定されていません（STRIPE_SECRET_KEY未設定）" });
   }
   const baseUrl = process.env.BASE_URL || `${req.protocol}://${req.get("host")}`;
+  const memberEmail = String((req.body || {}).memberEmail || "").trim();
   const params = {
     payment_method_types: ["card"],
+    customer_email: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(memberEmail) ? memberEmail : undefined,
     line_items: lineItems,
     mode: "payment",
     success_url: `${baseUrl}/shop.html?slug=${shop.slug}&paid=1`,
