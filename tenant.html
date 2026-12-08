@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>店主用 編集ページ｜つどい百貨店</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@400;500;700;800&family=M+PLUS+Rounded+1c:wght@700;800&family=Yusei+Magic&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<header class="site-header">
+  <a class="logo" href="index.html"><span class="logo-symbol" aria-hidden="true"><i class="c-red"></i><i class="c-yellow"></i><i class="c-teal"></i></span>つどい百貨店</a>
+  <nav><a href="index.html#shops">フロアガイド</a><a id="nav-shop" href="#">自分のお店を見る</a></nav>
+</header>
+
+<main>
+  <h2 class="section-title">店主用 編集ページ</h2>
+
+  <div class="form-card" id="login-card">
+    <p style="margin-top:0;line-height:1.9;font-size:14px">承認メールに記載された「編集キー」を入力してください。編集キーはパスワードのようなものです。他の人に教えないでください。</p>
+    <label>編集キー</label>
+    <input id="tenant-key" type="password" placeholder="編集キーを入力" autocomplete="off">
+    <div class="cta-row"><button class="btn sub" id="login-btn">ログイン</button></div>
+    <p class="msg" id="login-msg"></p>
+    <p class="hint"><a href="guide.html">出店者ガイド</a>もご覧ください。編集キーが分からない場合は、百貨店の運営までご連絡ください。運営が新しいキーを発行できます（その際、古いキーは使えなくなります）。</p>
+  </div>
+
+  <div id="editor" style="display:none">
+    <div class="owner-msg">
+      <strong id="shop-title"></strong><br>
+      <span id="shop-meta" style="font-size:13px"></span>
+      <div style="margin-top:8px">
+        <button class="small-btn" id="logout-btn">ログアウト</button>
+      </div>
+    </div>
+
+    <h3>注文一覧</h3>
+    <p style="font-size:13px;line-height:1.9;margin-top:0">注文が入ると、ここに表示され、メールでもお知らせします。商品を発送したら「発送済みにする」を押してください。購入者へ発送連絡メールが自動で届きます。伝票番号（追跡番号）があれば、入力してから押すとメールに載ります。</p>
+    <div id="order-list"></div>
+
+    <h3 style="margin-top:32px">お店の紹介文・見た目</h3>
+    <form class="form-card" id="shop-form" style="margin:0;max-width:none">
+      <label>一言紹介（お店ページの見出しの下に出ます）</label>
+      <input id="s-tagline" maxlength="120">
+      <label>店主のことば</label>
+      <textarea id="s-message" rows="4" maxlength="1000"></textarea>
+      <label>販売事業者名（お店ページに公開されます）</label>
+      <input id="s-seller" maxlength="60" placeholder="例：山田花子（空欄の場合は店主名を表示）">
+      <label>公開連絡先メール（任意・お店ページに公開されます）</label>
+      <input id="s-public-email" type="email" maxlength="120" placeholder="空欄の場合は運営メール経由になります">
+      <label>X（旧Twitter）のURL（任意）</label>
+      <input id="s-sns-x" type="url" maxlength="300" placeholder="https://x.com/...">
+      <label>InstagramのURL（任意）</label>
+      <input id="s-sns-instagram" type="url" maxlength="300" placeholder="https://www.instagram.com/...">
+      <label>ウェブサイトのURL（任意）</label>
+      <input id="s-sns-website" type="url" maxlength="300" placeholder="https://...">
+      <label>お店の色（トップのバナーとお店ページの見出しの色になります）</label>
+      <div id="s-swatches" style="display:flex;flex-wrap:wrap;gap:8px;margin:6px 0"></div>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <input id="s-color" type="color" style="width:64px;height:40px;padding:2px;cursor:pointer">
+        <div id="s-color-preview" style="flex:1;min-width:160px;color:#fff;border-radius:8px;padding:10px 14px;font-size:14px">プレビュー</div>
+      </div>
+      <p class="hint">丸い色見本から選ぶか、左の四角を押して自由に色を選べます。</p>
+      <label>ヘッダー画像（お店ページの見出しの背景になります・任意）</label>
+      <div id="s-header-photo"></div>
+      <label>プロフィール画像（店主の顔写真・お店のアイコンなど・任意）</label>
+      <div id="s-profile-photo"></div>
+      <div class="cta-row"><button class="btn" type="submit">紹介文・見た目を保存</button></div>
+      <p class="msg" id="shop-msg"></p>
+    </form>
+
+    <h3 style="margin-top:32px">商品の編集</h3>
+    <div id="product-list"></div>
+
+    <h3 style="margin-top:32px">商品を追加</h3>
+    <form class="form-card" id="add-form" style="margin:0;max-width:none">
+      <label>商品名</label>
+      <input id="a-name" required maxlength="60">
+      <label>価格（円）</label>
+      <input id="a-price" type="number" required min="1" max="10000000" step="1">
+      <label>説明</label>
+      <textarea id="a-desc" rows="2" maxlength="500"></textarea>
+      <label>在庫数（任意・空欄なら無制限、0で売り切れ表示）</label>
+      <input id="a-stock" type="number" min="0" max="100000" step="1" placeholder="例：5">
+      <label>商品写真（任意）</label>
+      <div id="a-photo"></div>
+      <div class="cta-row"><button class="btn" type="submit">商品を追加</button></div>
+      <p class="msg" id="add-msg"></p>
+    </form>
+
+    <h3 style="margin-top:40px;color:#a31621">お店を閉店する（撤退）</h3>
+    <div class="form-card" style="margin:0;max-width:none;border-color:#a31621">
+      <p style="margin-top:0;line-height:1.9;font-size:14px">閉店すると、お店ページと商品はすべて削除され、元に戻せません。注文の履歴は百貨店側に残ります。再度出店する場合は、あらためて出店申込が必要です。</p>
+      <label>確認のため、お店の名前をそのまま入力してください</label>
+      <input id="close-name" placeholder="お店の名前">
+      <div class="cta-row"><button class="btn" id="close-btn" style="background:#a31621;color:#fff;box-shadow:none" disabled>閉店する（お店を削除）</button></div>
+      <p class="msg" id="close-msg"></p>
+    </div>
+  </div>
+
+  <div id="closed-area" style="display:none">
+    <div class="paid-banner">お店を閉店しました。つどい百貨店への出店、ありがとうございました。</div>
+    <p><a href="index.html">百貨店トップへ</a></p>
+  </div>
+</main>
+
+<footer>つどい百貨店（プロトタイプ）</footer>
+
+<script src="image-upload.js"></script>
+<script>
+const slug = new URLSearchParams(window.location.search).get("slug");
+const addPhoto = createPhotoField("");
+document.getElementById("a-photo").appendChild(addPhoto.element);
+const storeKey = "tenant-key-" + slug;
+let shopData = null;
+
+document.getElementById("nav-shop").href = "shop.html?slug=" + encodeURIComponent(slug || "");
+
+function tenantKey() { return sessionStorage.getItem(storeKey) || ""; }
+function headers() { return { "Content-Type": "application/json", "x-tenant-key": tenantKey() }; }
+function yen(n) { return "¥" + Number(n).toLocaleString("ja-JP"); }
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+
+function showLogin(msg, isError) {
+  document.getElementById("login-card").style.display = "block";
+  document.getElementById("editor").style.display = "none";
+  const m = document.getElementById("login-msg");
+  m.className = "msg " + (isError ? "error" : "ok");
+  m.textContent = msg || "";
+}
+
+function productCard(p) {
+  const div = document.createElement("div");
+  div.className = "app-card";
+
+  const title = document.createElement("strong");
+  title.textContent = p.name + "（" + yen(p.price) + "）";
+  div.appendChild(title);
+  div.appendChild(document.createElement("br"));
+
+  function field(labelText, value, type, max) {
+    const label = document.createElement("label");
+    label.textContent = labelText;
+    label.style.cssText = "display:block;font-size:12px;font-weight:700;margin:10px 0 4px";
+    const input = document.createElement(type === "textarea" ? "textarea" : "input");
+    if (type !== "textarea") input.type = type;
+    input.value = value || "";
+    input.maxLength = max || 500;
+    input.style.cssText = "width:100%;padding:8px 10px;border:1px solid #e3dcc9;border-radius:6px;font-family:inherit;font-size:14px;background:#fffdf8";
+    div.appendChild(label);
+    div.appendChild(input);
+    return input;
+  }
+
+  const nameInput = field("商品名", p.name, "text", 60);
+  const priceInput = field("価格（円）", p.price, "number");
+  const descInput = field("説明", p.description, "textarea", 500);
+  const stockInput = field("在庫数（空欄なら無制限、0で売り切れ）", (p.stock === null || p.stock === undefined) ? "" : String(p.stock), "number");
+
+  const photoLabel = document.createElement("label");
+  photoLabel.textContent = "商品写真（任意）";
+  photoLabel.style.cssText = "display:block;font-size:12px;font-weight:700;margin:10px 0 4px";
+  div.appendChild(photoLabel);
+  const photo = createPhotoField(p.image || "");
+  div.appendChild(photo.element);
+
+  const msg = document.createElement("p");
+  msg.className = "msg";
+
+  const save = document.createElement("button");
+  save.className = "small-btn";
+  save.textContent = "この商品を保存";
+  save.addEventListener("click", function () {
+    fetch("/api/tenant/" + encodeURIComponent(slug) + "/products/" + p.id, {
+      method: "PUT", headers: headers(),
+      body: JSON.stringify({ name: nameInput.value, price: Number(priceInput.value), description: descInput.value, image: photo.getValue(), stock: stockInput.value })
+    }).then(r => r.json()).then(d => {
+      msg.className = "msg " + (d.ok ? "ok" : "error");
+      msg.textContent = d.ok ? "保存しました。お店ページに反映されています。" : (d.error || "失敗しました");
+      if (d.ok) loadShop();
+    }).catch(() => { msg.className = "msg error"; msg.textContent = "接続できませんでした。"; });
+  });
+
+  const del = document.createElement("button");
+  del.className = "small-btn";
+  del.textContent = "この商品を削除";
+  del.addEventListener("click", function () {
+    if (!confirm("「" + p.name + "」を削除しますか？ 元に戻せません。")) return;
+    fetch("/api/tenant/" + encodeURIComponent(slug) + "/products/" + p.id, {
+      method: "DELETE", headers: headers()
+    }).then(r => r.json()).then(d => {
+      if (d.ok) loadShop();
+      else { msg.className = "msg error"; msg.textContent = d.error || "削除できませんでした"; }
+    }).catch(() => { msg.className = "msg error"; msg.textContent = "接続できませんでした。"; });
+  });
+
+  div.appendChild(document.createElement("br"));
+  div.appendChild(save);
+  div.appendChild(del);
+  div.appendChild(msg);
+  return div;
+}
+
+function orderCard(o) {
+  const div = document.createElement("div");
+  div.className = "app-card";
+  const items = (o.items && o.items.length)
+    ? o.items.map(i => i.name + " × " + i.qty).join("、")
+    : (o.summary || "");
+  const head = document.createElement("div");
+  head.style.lineHeight = "1.9";
+  head.innerHTML =
+    (o.shippedAt
+      ? '<span class="status approved">発送済み</span> '
+      : '<span class="status pending">未発送</span> ') +
+    "<strong></strong> ｜ " + new Date(o.createdAt).toLocaleString("ja-JP") + "<br>" +
+    "商品：" + esc(items) + "<br>" +
+    "合計：" + yen(o.total) + "<br>" +
+    "購入者：" + esc(o.buyerName || "") + "（" + esc(o.email || "") + (o.phone ? " / " + esc(o.phone) : "") + "）<br>" +
+    "配送先：" + esc(o.address || "（未取得）") +
+    (o.shippedAt
+      ? "<br>発送日時：" + new Date(o.shippedAt).toLocaleString("ja-JP") +
+        (o.trackingNumber ? " ｜ 伝票番号：" + esc(o.trackingNumber) : "")
+      : "");
+  head.querySelector("strong").textContent = o.shopName || "";
+  div.appendChild(head);
+
+  if (!o.shippedAt) {
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px";
+    const tracking = document.createElement("input");
+    tracking.placeholder = "伝票番号（任意）";
+    tracking.maxLength = 60;
+    tracking.style.cssText = "flex:1;min-width:160px;padding:8px 10px;border:1px solid #e3dcc9;border-radius:6px;font-family:inherit;font-size:14px;background:#fffdf8";
+    const btn = document.createElement("button");
+    btn.className = "small-btn";
+    btn.textContent = "発送済みにする";
+    const msg = document.createElement("p");
+    msg.className = "msg";
+    btn.addEventListener("click", function () {
+      if (!confirm("この注文を発送済みにしますか？\n購入者（" + (o.email || "メールアドレス未取得") + "）へ発送連絡メールが届きます。")) return;
+      btn.disabled = true;
+      fetch("/api/tenant/" + encodeURIComponent(slug) + "/orders/" + encodeURIComponent(o.id) + "/ship", {
+        method: "POST", headers: headers(),
+        body: JSON.stringify({ trackingNumber: tracking.value })
+      }).then(r => r.json()).then(d => {
+        if (d.ok) loadOrders();
+        else { msg.className = "msg error"; msg.textContent = d.error || "失敗しました"; btn.disabled = false; }
+      }).catch(() => { msg.className = "msg error"; msg.textContent = "接続できませんでした。"; btn.disabled = false; });
+    });
+    row.appendChild(tracking);
+    row.appendChild(btn);
+    div.appendChild(row);
+    div.appendChild(msg);
+  }
+  return div;
+}
+
+function loadOrders() {
+  fetch("/api/tenant/" + encodeURIComponent(slug) + "/orders", { headers: headers() })
+    .then(r => { if (!r.ok) throw new Error("auth"); return r.json(); })
+    .then(orders => {
+      const box = document.getElementById("order-list");
+      box.innerHTML = "";
+      if (!orders.length) {
+        box.innerHTML = "<p>注文はまだありません。</p>";
+        return;
+      }
+      const unshipped = orders.filter(o => !o.shippedAt).length;
+      if (unshipped > 0) {
+        const note = document.createElement("p");
+        note.style.cssText = "font-weight:700;color:#a31621";
+        note.textContent = "未発送の注文が " + unshipped + " 件あります。";
+        box.appendChild(note);
+      }
+      orders.slice().reverse().forEach(function (o) { box.appendChild(orderCard(o)); });
+    })
+    .catch(() => {
+      document.getElementById("order-list").innerHTML = "<p>注文を読み込めませんでした。</p>";
+    });
+}
+
+const PRESET_COLORS = [
+  ["紺", "#1d2a4a"], ["藍", "#1e3a5f"], ["深緑", "#14532d"], ["ティール", "#0f4c4c"],
+  ["臙脂", "#7f1d2e"], ["梅", "#6d214f"], ["紫", "#3b2a5d"], ["茶", "#4a2f1b"],
+  ["オリーブ", "#4c5b2a"], ["墨", "#26262b"]
+];
+let shopHeaderPhoto = null;
+let shopProfilePhoto = null;
+
+function updateColorPreview() {
+  const c = document.getElementById("s-color").value;
+  const prev = document.getElementById("s-color-preview");
+  prev.style.background = c;
+  prev.textContent = (shopData ? shopData.name : "お店の名前") + "（" + c + "）";
+  document.querySelectorAll("#s-swatches button").forEach(function (b) {
+    b.style.outline = b.dataset.color === c ? "3px solid #c9a227" : "none";
+  });
+}
+
+function render() {
+  document.getElementById("login-card").style.display = "none";
+  document.getElementById("editor").style.display = "block";
+  document.title = shopData.name + " 編集ページ｜つどい百貨店";
+  document.getElementById("shop-title").textContent = shopData.name;
+  document.getElementById("shop-meta").textContent = shopData.floor + " ｜ " + shopData.genre + " ｜ 店主：" + shopData.owner;
+  document.getElementById("s-tagline").value = shopData.tagline || "";
+  document.getElementById("s-message").value = shopData.message || "";
+  document.getElementById("s-seller").value = shopData.sellerName || "";
+  document.getElementById("s-public-email").value = shopData.publicEmail || "";
+  const sns = shopData.sns || {};
+  document.getElementById("s-sns-x").value = sns.x || "";
+  document.getElementById("s-sns-instagram").value = sns.instagram || "";
+  document.getElementById("s-sns-website").value = sns.website || "";
+
+  const sw = document.getElementById("s-swatches");
+  sw.innerHTML = "";
+  PRESET_COLORS.forEach(function ([label, hex]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.color = hex;
+    b.title = label + "（" + hex + "）";
+    b.style.cssText = "width:34px;height:34px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25);cursor:pointer;background:" + hex;
+    b.addEventListener("click", function () {
+      document.getElementById("s-color").value = hex;
+      updateColorPreview();
+    });
+    sw.appendChild(b);
+  });
+  document.getElementById("s-color").value = /^#[0-9a-fA-F]{6}$/.test(shopData.color || "") ? shopData.color : "#1d2a4a";
+  updateColorPreview();
+
+  const hp = document.getElementById("s-header-photo");
+  hp.innerHTML = "";
+  shopHeaderPhoto = createPhotoField(shopData.headerImage || "");
+  hp.appendChild(shopHeaderPhoto.element);
+  const pp = document.getElementById("s-profile-photo");
+  pp.innerHTML = "";
+  shopProfilePhoto = createPhotoField(shopData.profileImage || "");
+  pp.appendChild(shopProfilePhoto.element);
+  const list = document.getElementById("product-list");
+  list.innerHTML = "";
+  if (!shopData.products || shopData.products.length === 0) {
+    list.innerHTML = "<p>商品はまだありません。下のフォームから追加してください。</p>";
+  }
+  (shopData.products || []).forEach(function (p) { list.appendChild(productCard(p)); });
+  loadOrders();
+}
+
+function loadShop() {
+  if (!slug) { showLogin("お店が指定されていません。承認メールのリンクから開いてください。", true); return; }
+  if (!tenantKey()) { showLogin("", false); return; }
+  fetch("/api/tenant/" + encodeURIComponent(slug), { headers: headers() })
+    .then(r => { if (!r.ok) throw new Error("auth"); return r.json(); })
+    .then(data => { shopData = data; render(); })
+    .catch(() => {
+      sessionStorage.removeItem(storeKey);
+      showLogin("編集キーが違うか、このお店の編集キーが未発行です。運営にご確認ください。", true);
+    });
+}
+
+document.getElementById("login-btn").addEventListener("click", function () {
+  const v = document.getElementById("tenant-key").value.trim();
+  if (!v) { showLogin("編集キーを入力してください。", true); return; }
+  sessionStorage.setItem(storeKey, v);
+  loadShop();
+});
+document.getElementById("tenant-key").addEventListener("keydown", function (e) {
+  if (e.key === "Enter") document.getElementById("login-btn").click();
+});
+document.getElementById("logout-btn").addEventListener("click", function () {
+  sessionStorage.removeItem(storeKey);
+  location.reload();
+});
+
+document.getElementById("s-color").addEventListener("input", updateColorPreview);
+
+document.getElementById("shop-form").addEventListener("submit", function (e) {
+  e.preventDefault();
+  const msg = document.getElementById("shop-msg");
+  fetch("/api/tenant/" + encodeURIComponent(slug), {
+    method: "PUT", headers: headers(),
+    body: JSON.stringify({
+      tagline: document.getElementById("s-tagline").value,
+      message: document.getElementById("s-message").value,
+      sellerName: document.getElementById("s-seller").value,
+      publicEmail: document.getElementById("s-public-email").value,
+      sns: {
+        x: document.getElementById("s-sns-x").value,
+        instagram: document.getElementById("s-sns-instagram").value,
+        website: document.getElementById("s-sns-website").value
+      },
+      color: document.getElementById("s-color").value,
+      headerImage: shopHeaderPhoto ? shopHeaderPhoto.getValue() : "",
+      profileImage: shopProfilePhoto ? shopProfilePhoto.getValue() : ""
+    })
+  }).then(r => r.json()).then(d => {
+    msg.className = "msg " + (d.ok ? "ok" : "error");
+    msg.textContent = d.ok ? "保存しました。お店ページに反映されています。" : (d.error || "失敗しました");
+    if (d.ok) loadShop();
+  }).catch(() => { msg.className = "msg error"; msg.textContent = "接続できませんでした。"; });
+});
+
+document.getElementById("close-name").addEventListener("input", function () {
+  document.getElementById("close-btn").disabled = !(shopData && this.value === shopData.name);
+});
+document.getElementById("close-btn").addEventListener("click", function () {
+  const msg = document.getElementById("close-msg");
+  if (!confirm("本当に「" + shopData.name + "」を閉店しますか？ お店ページと商品はすべて削除され、元に戻せません。")) return;
+  fetch("/api/tenant/" + encodeURIComponent(slug), { method: "DELETE", headers: headers() })
+    .then(r => r.json())
+    .then(d => {
+      if (d.ok) {
+        sessionStorage.removeItem(storeKey);
+        document.getElementById("editor").style.display = "none";
+        document.getElementById("login-card").style.display = "none";
+        document.getElementById("closed-area").style.display = "block";
+      } else {
+        msg.className = "msg error";
+        msg.textContent = d.error || "閉店できませんでした";
+      }
+    })
+    .catch(() => { msg.className = "msg error"; msg.textContent = "接続できませんでした。"; });
+});
+
+document.getElementById("add-form").addEventListener("submit", function (e) {
+  e.preventDefault();
+  const msg = document.getElementById("add-msg");
+  fetch("/api/tenant/" + encodeURIComponent(slug) + "/products", {
+    method: "POST", headers: headers(),
+    body: JSON.stringify({
+      name: document.getElementById("a-name").value,
+      price: Number(document.getElementById("a-price").value),
+      stock: document.getElementById("a-stock").value,
+      description: document.getElementById("a-desc").value,
+      image: addPhoto.getValue()
+    })
+  }).then(r => r.json()).then(d => {
+    msg.className = "msg " + (d.ok ? "ok" : "error");
+    msg.textContent = d.ok ? "商品を追加しました。" : (d.error || "失敗しました");
+    if (d.ok) { this.reset(); addPhoto.reset(); loadShop(); }
+  }).catch(() => { msg.className = "msg error"; msg.textContent = "接続できませんでした。"; });
+});
+
+loadShop();
+</script>
+</body>
+</html>

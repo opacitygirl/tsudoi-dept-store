@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>百貨店の管理｜つどい百貨店</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@400;500;700;800&family=M+PLUS+Rounded+1c:wght@700;800&family=Yusei+Magic&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<header class="site-header">
+  <a class="logo" href="index.html"><span class="logo-symbol" aria-hidden="true"><i class="c-red"></i><i class="c-yellow"></i><i class="c-teal"></i></span>つどい百貨店</a>
+  <nav><a href="index.html#shops">フロアガイド</a></nav>
+</header>
+
+<main>
+  <h2 class="section-title">百貨店の管理</h2>
+  <div class="form-card" style="margin-bottom:24px">
+    <label>管理キー</label>
+    <input id="admin-key" type="password" placeholder="管理キーを入力">
+    <div class="cta-row"><button class="btn sub" id="load-btn">申込・注文・店舗を読み込む</button></div>
+    <p class="msg" id="admin-msg"></p>
+  </div>
+
+  <h3>出店申込</h3>
+  <div id="apps"></div>
+
+  <h3 style="margin-top:32px">注文一覧</h3>
+  <div id="orders"></div>
+
+  <h3 style="margin-top:32px">店舗一覧・テナント編集キー</h3>
+  <p style="font-size:13px;line-height:1.9">各お店の店主が自分で商品を編集するためのキーです。新しく承認したお店には、承認メールでキーが自動送信されます。既存のお店は、ここから発行して店主へ直接お伝えください。再発行すると古いキーは使えなくなります。お店の削除もここからできます（削除は元に戻せません）。</p>
+  <div id="shops"></div>
+
+  <h3 style="margin-top:32px">催事（テーマ特集）の管理</h3>
+  <p style="font-size:13px;line-height:1.9">テーマを決めて、全店舗から商品をピックアップする特集です。公開するとトップの「催事」に表示されます。</p>
+  <div id="events"></div>
+  <form class="form-card" id="event-form" style="margin:16px 0;max-width:none">
+    <input type="hidden" id="ev-id">
+    <label>催事のタイトル *</label>
+    <input id="ev-title" required maxlength="60" placeholder="例：冬のぬくもり市">
+    <label>紹介文</label>
+    <textarea id="ev-intro" rows="3" maxlength="1000" placeholder="テーマの説明や、ピックアップの理由を書きます"></textarea>
+    <label>催事の色</label>
+    <input id="ev-color" type="color" value="#7f1d2e" style="width:64px;height:40px;padding:2px;cursor:pointer">
+    <label>催事の画像（任意）</label>
+    <div id="ev-photo"></div>
+    <label>ピックアップする商品</label>
+    <div id="ev-products" style="font-size:14px;line-height:2"></div>
+    <label style="display:flex;align-items:center;gap:8px;font-weight:400">
+      <input id="ev-published" type="checkbox" style="width:auto"> 公開する（トップに表示）
+    </label>
+    <div class="cta-row">
+      <button class="btn" type="submit" id="ev-save">催事を作成</button>
+      <button class="btn sub" type="button" id="ev-cancel" style="display:none">編集をやめる</button>
+    </div>
+    <p class="msg" id="event-msg"></p>
+  </form>
+
+  <h3 style="margin-top:32px">店舗への商品追加</h3>
+  <form class="form-card" id="product-form">
+    <label>お店</label>
+    <select id="shop-select"></select>
+    <label>商品名</label>
+    <input id="p-name" required maxlength="60">
+    <label>価格（円）</label>
+    <input id="p-price" type="number" required min="100" max="1000000" step="10">
+    <label>説明</label>
+    <textarea id="p-desc" rows="2" maxlength="200"></textarea>
+    <label>在庫数（任意・空欄なら無制限）</label>
+    <input id="p-stock" type="number" min="0" max="100000" step="1">
+    <label>商品写真（任意）</label>
+    <div id="p-photo"></div>
+    <div class="cta-row"><button class="btn" type="submit">商品を追加</button></div>
+    <p class="msg" id="product-msg"></p>
+  </form>
+</main>
+
+<footer>つどい百貨店（プロトタイプ）</footer>
+
+<script src="image-upload.js"></script>
+<script>
+const adminPhoto = createPhotoField("");
+document.getElementById("p-photo").appendChild(adminPhoto.element);
+const eventPhoto = createPhotoField("");
+document.getElementById("ev-photo").appendChild(eventPhoto.element);
+let allShopsForEvents = [];
+function key() { return document.getElementById("admin-key").value; }
+function headers() { return { "Content-Type": "application/json", "x-admin-key": key() }; }
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+
+function renderEventProductPicker(selected) {
+  const box = document.getElementById("ev-products");
+  box.innerHTML = "";
+  const sel = new Set((selected || []).map(i => i.shopSlug + ":" + i.product.id));
+  if (!allShopsForEvents.length) {
+    box.innerHTML = "<p>先に「申込・注文・店舗を読み込む」を押してください。</p>";
+    return;
+  }
+  allShopsForEvents.forEach(function (shop) {
+    const head = document.createElement("div");
+    head.innerHTML = "<strong>" + esc(shop.name) + "</strong>（" + esc(shop.floor) + "）";
+    box.appendChild(head);
+    (shop.products || []).forEach(function (p) {
+      const label = document.createElement("label");
+      label.style.cssText = "display:flex;align-items:center;gap:8px;font-weight:400;margin:2px 0 2px 16px";
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.style.width = "auto";
+      cb.dataset.shopSlug = shop.slug;
+      cb.dataset.productId = p.id;
+      cb.checked = sel.has(shop.slug + ":" + p.id);
+      label.appendChild(cb);
+      label.appendChild(document.createTextNode(p.name + "（¥" + Number(p.price).toLocaleString("ja-JP") + "）"));
+      box.appendChild(label);
+    });
+  });
+}
+
+function resetEventForm() {
+  document.getElementById("event-form").reset();
+  document.getElementById("ev-id").value = "";
+  document.getElementById("ev-color").value = "#7f1d2e";
+  document.getElementById("ev-save").textContent = "催事を作成";
+  document.getElementById("ev-cancel").style.display = "none";
+  renderEventProductPicker([]);
+}
+
+function loadEventsAdmin() {
+  fetch("/api/admin/events", { headers: headers() })
+    .then(r => { if (!r.ok) throw new Error("auth"); return r.json(); })
+    .then(events => {
+      const box = document.getElementById("events");
+      box.innerHTML = "";
+      if (!events.length) box.innerHTML = "<p>催事はまだありません。下のフォームから作成できます。</p>";
+      events.forEach(function (ev) {
+        const div = document.createElement("div");
+        div.className = "app-card";
+        div.innerHTML =
+          (ev.published ? '<span class="status approved">公開中</span> ' : '<span class="status pending">下書き</span> ') +
+          "<strong>" + esc(ev.title) + "</strong> ｜ ピックアップ " + ev.items.length + "点<br>" +
+          esc((ev.intro || "").slice(0, 100)) + "<br>" +
+          '<a href="/event.html?id=' + encodeURIComponent(ev.id) + '" target="_blank">催事ページを見る</a>';
+        const editBtn = document.createElement("button");
+        editBtn.className = "small-btn";
+        editBtn.textContent = "編集";
+        editBtn.addEventListener("click", function () {
+          document.getElementById("ev-id").value = ev.id;
+          document.getElementById("ev-title").value = ev.title;
+          document.getElementById("ev-intro").value = ev.intro || "";
+          document.getElementById("ev-color").value = /^#[0-9a-fA-F]{6}$/.test(ev.color || "") ? ev.color : "#7f1d2e";
+          document.getElementById("ev-published").checked = Boolean(ev.published);
+          document.getElementById("ev-save").textContent = "催事を保存";
+          document.getElementById("ev-cancel").style.display = "inline-block";
+          renderEventProductPicker(ev.items);
+          document.getElementById("event-form").scrollIntoView({ behavior: "smooth" });
+        });
+        const delBtn = document.createElement("button");
+        delBtn.className = "small-btn";
+        delBtn.style.cssText = "border-color:#a31621;color:#a31621;margin-left:8px";
+        delBtn.textContent = "削除";
+        delBtn.addEventListener("click", function () {
+          if (!confirm("催事「" + ev.title + "」を削除しますか？")) return;
+          fetch("/api/admin/events/" + encodeURIComponent(ev.id), { method: "DELETE", headers: headers() })
+            .then(r => r.json())
+            .then(d => { if (d.ok) loadEventsAdmin(); else alert(d.error || "削除できませんでした"); });
+        });
+        div.appendChild(document.createElement("br"));
+        div.appendChild(editBtn);
+        div.appendChild(delBtn);
+        box.appendChild(div);
+      });
+    })
+    .catch(() => {});
+}
+
+document.getElementById("ev-cancel").addEventListener("click", resetEventForm);
+document.getElementById("event-form").addEventListener("submit", function (e) {
+  e.preventDefault();
+  const msg = document.getElementById("event-msg");
+  const items = [...document.querySelectorAll("#ev-products input[type=checkbox]:checked")]
+    .map(cb => ({ shopSlug: cb.dataset.shopSlug, productId: Number(cb.dataset.productId) }));
+  const body = {
+    title: document.getElementById("ev-title").value,
+    intro: document.getElementById("ev-intro").value,
+    color: document.getElementById("ev-color").value,
+    image: eventPhoto.getValue(),
+    items: items,
+    published: document.getElementById("ev-published").checked
+  };
+  const id = document.getElementById("ev-id").value;
+  fetch(id ? "/api/admin/events/" + encodeURIComponent(id) : "/api/admin/events", {
+    method: id ? "PUT" : "POST",
+    headers: headers(),
+    body: JSON.stringify(body)
+  })
+    .then(r => r.json())
+    .then(d => {
+      msg.className = d.ok ? "msg ok" : "msg error";
+      msg.textContent = d.ok ? "催事を保存しました。" : (d.error || "失敗しました");
+      if (d.ok) { resetEventForm(); eventPhoto.reset(); loadEventsAdmin(); }
+    })
+    .catch(() => { msg.className = "msg error"; msg.textContent = "接続できませんでした。"; });
+});
+
+function loadAll() {
+  const msg = document.getElementById("admin-msg");
+  fetch("/api/admin/applications", { headers: headers() })
+    .then(r => { if (!r.ok) throw new Error("auth"); return r.json(); })
+    .then(apps => {
+      msg.className = "msg ok";
+      msg.textContent = "読み込みました。";
+      const box = document.getElementById("apps");
+      box.innerHTML = "";
+      if (apps.length === 0) box.innerHTML = "<p>申込はまだありません。</p>";
+      apps.slice().reverse().forEach(function (a) {
+        const div = document.createElement("div");
+        div.className = "app-card";
+        div.innerHTML =
+          '<span class="status ' + a.status + '">' + a.status + "</span> " +
+          "<strong>" + esc(a.shopName) + "</strong>（" + esc(a.ownerName) + " / " + esc(a.email) + "）<br>" +
+          esc(a.floor) + " ｜ " + esc(a.genre) + " ｜ " + esc(a.tagline) + "<br>" +
+          "最初の商品：" + esc(a.product.name) + " ¥" + Number(a.product.price).toLocaleString("ja-JP");
+        if (a.status === "pending") {
+          const ok = document.createElement("button");
+          ok.className = "small-btn"; ok.textContent = "承認してお店を開く";
+          ok.addEventListener("click", function () {
+            fetch("/api/admin/applications/" + a.id + "/approve", { method: "POST", headers: headers() })
+              .then(r => r.json())
+              .then(d => { if (d.ok) { alert("お店ができました: /shop.html?slug=" + d.slug); loadAll(); } else alert(d.error); });
+          });
+          const ng = document.createElement("button");
+          ng.className = "small-btn"; ng.textContent = "見送る";
+          ng.addEventListener("click", function () {
+            fetch("/api/admin/applications/" + a.id + "/reject", { method: "POST", headers: headers() })
+              .then(() => loadAll());
+          });
+          div.appendChild(document.createElement("br"));
+          div.appendChild(ok); div.appendChild(ng);
+        }
+        box.appendChild(div);
+      });
+    })
+    .catch(() => { msg.className = "msg error"; msg.textContent = "管理キーが違うか、読み込みに失敗しました。"; });
+
+  fetch("/api/admin/orders", { headers: headers() })
+    .then(r => { if (!r.ok) throw new Error("auth"); return r.json(); })
+    .then(orders => {
+      const box = document.getElementById("orders");
+      box.innerHTML = "";
+      if (orders.length === 0) box.innerHTML = "<p>注文はまだありません。</p>";
+      orders.slice().reverse().forEach(function (o) {
+        const div = document.createElement("div");
+        div.className = "app-card";
+        const items = (o.items && o.items.length)
+          ? o.items.map(i => i.name + " × " + i.qty).join("、")
+          : (o.summary || "");
+        div.innerHTML =
+          (o.shippedAt
+            ? '<span class="status approved">発送済み</span> '
+            : '<span class="status pending">未発送</span> ') +
+          "<strong>" + esc(o.shopName) + "</strong> ｜ " + new Date(o.createdAt).toLocaleString("ja-JP") + "<br>" +
+          "商品：" + esc(items) + "<br>" +
+          "合計：¥" + Number(o.total).toLocaleString("ja-JP") + "<br>" +
+          "購入者：" + esc(o.buyerName || "") + "（" + esc(o.email || "") + (o.phone ? " / " + esc(o.phone) : "") + "）<br>" +
+          "配送先：" + esc(o.address || "（未取得）") +
+          (o.shippedAt
+            ? "<br>発送日時：" + new Date(o.shippedAt).toLocaleString("ja-JP") +
+              (o.trackingNumber ? " ｜ 伝票番号：" + esc(o.trackingNumber) : "")
+            : "");
+        if (!o.shippedAt) {
+          const row = document.createElement("div");
+          row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px";
+          const tracking = document.createElement("input");
+          tracking.placeholder = "伝票番号（任意）";
+          tracking.maxLength = 60;
+          tracking.style.cssText = "flex:1;min-width:160px;padding:8px 10px;border:1px solid #e3dcc9;border-radius:6px;font-family:inherit;font-size:14px;background:#fffdf8";
+          const btn = document.createElement("button");
+          btn.className = "small-btn";
+          btn.textContent = "発送済みにする";
+          btn.addEventListener("click", function () {
+            if (!confirm("この注文を発送済みにしますか？\n購入者（" + (o.email || "メールアドレス未取得") + "）へ発送連絡メールが届きます。")) return;
+            btn.disabled = true;
+            fetch("/api/admin/orders/" + encodeURIComponent(o.id) + "/ship", {
+              method: "POST", headers: headers(),
+              body: JSON.stringify({ trackingNumber: tracking.value })
+            }).then(r => r.json()).then(d => {
+              if (d.ok) loadAll();
+              else { alert(d.error || "失敗しました"); btn.disabled = false; }
+            }).catch(() => { alert("接続できませんでした。"); btn.disabled = false; });
+          });
+          row.appendChild(tracking);
+          row.appendChild(btn);
+          div.appendChild(row);
+        }
+        box.appendChild(div);
+      });
+    })
+    .catch(() => {});
+
+  loadEventsAdmin();
+
+  fetch("/api/shops")
+    .then(r => r.json())
+    .then(shops => {
+      allShopsForEvents = shops;
+      if (!document.getElementById("ev-id").value) renderEventProductPicker([]);
+      const sel = document.getElementById("shop-select");
+      sel.innerHTML = "";
+      shops.forEach(function (s) {
+        const o = document.createElement("option");
+        o.value = s.slug; o.textContent = s.name;
+        sel.appendChild(o);
+      });
+    });
+
+  fetch("/api/admin/shops", { headers: headers() })
+    .then(r => { if (!r.ok) throw new Error("auth"); return r.json(); })
+    .then(shops => {
+      const box = document.getElementById("shops");
+      box.innerHTML = "";
+      if (shops.length === 0) box.innerHTML = "<p>店舗はまだありません。</p>";
+      shops.forEach(function (s) {
+        const div = document.createElement("div");
+        div.className = "app-card";
+        const head = document.createElement("div");
+        head.innerHTML = "<strong></strong>（" + esc(s.floor) + " ｜ " + esc(s.genre) + " ｜ 商品" + s.productCount + "点）<br>" +
+          "編集キー：" + (s.hasEditKey ? "発行済み" : "未発行") +
+          " ｜ <a href='/shop.html?slug=" + s.slug + "' target='_blank'>お店ページ</a>" +
+          " ｜ <a href='/tenant.html?slug=" + s.slug + "' target='_blank'>編集ページ</a>";
+        head.querySelector("strong").textContent = s.name;
+        div.appendChild(head);
+        const result = document.createElement("p");
+        result.className = "msg";
+        result.style.wordBreak = "break-all";
+        const btn = document.createElement("button");
+        btn.className = "small-btn";
+        btn.textContent = s.hasEditKey ? "編集キーを再発行" : "編集キーを発行";
+        btn.addEventListener("click", function () {
+          if (s.hasEditKey && !confirm("再発行すると、今の編集キーは使えなくなります。よろしいですか？")) return;
+          fetch("/api/admin/shops/" + s.slug + "/tenant-key", { method: "POST", headers: headers() })
+            .then(r => r.json())
+            .then(d => {
+              if (d.ok) {
+                result.className = "msg ok";
+                result.textContent = "新しい編集キー: " + d.editKey + " ／ 編集ページ: " + d.tenantUrl + " ／ このキーを店主へ直接お伝えください（この表示は再読み込みすると消えます。キーを控えてから読み込んでください）";
+                btn.textContent = "編集キーを再発行";
+              } else {
+                result.className = "msg error";
+                result.textContent = d.error || "発行できませんでした";
+              }
+            })
+            .catch(() => { result.className = "msg error"; result.textContent = "接続できませんでした。"; });
+        });
+        div.appendChild(btn);
+        div.appendChild(result);
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "small-btn";
+        delBtn.style.cssText = "border-color:#a31621;color:#a31621;margin-left:8px";
+        delBtn.textContent = "このお店を削除";
+        delBtn.addEventListener("click", function () {
+          if (!confirm("「" + s.name + "」を削除しますか？ お店ページと商品はすべて消え、元に戻せません。（注文履歴と申込記録は残ります）")) return;
+          if (!confirm("最終確認です。本当に「" + s.name + "」を削除してよろしいですか？")) return;
+          fetch("/api/admin/shops/" + s.slug, { method: "DELETE", headers: headers() })
+            .then(r => r.json())
+            .then(d => {
+              if (d.ok) { alert("「" + d.name + "」を削除しました。"); loadAll(); }
+              else alert(d.error || "削除できませんでした");
+            })
+            .catch(() => alert("接続できませんでした。"));
+        });
+        div.appendChild(delBtn);
+        box.appendChild(div);
+      });
+    })
+    .catch(() => {});
+}
+
+document.getElementById("load-btn").addEventListener("click", loadAll);
+
+document.getElementById("product-form").addEventListener("submit", function (e) {
+  e.preventDefault();
+  const slug = document.getElementById("shop-select").value;
+  const msg = document.getElementById("product-msg");
+  fetch("/api/admin/shops/" + slug + "/products", {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({
+      name: document.getElementById("p-name").value,
+      price: Number(document.getElementById("p-price").value),
+      description: document.getElementById("p-desc").value,
+      stock: document.getElementById("p-stock").value,
+      image: adminPhoto.getValue()
+    })
+  })
+    .then(r => r.json())
+    .then(d => {
+      msg.className = d.ok ? "msg ok" : "msg error";
+      msg.textContent = d.ok ? "商品を追加しました。" : (d.error || "失敗しました");
+      if (d.ok) { this.reset(); adminPhoto.reset(); }
+    })
+    .catch(() => { msg.className = "msg error"; msg.textContent = "接続できませんでした。"; });
+});
+</script>
+</body>
+</html>
