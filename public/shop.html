@@ -30,6 +30,15 @@
   <div id="paid-area"></div>
   <div class="owner-msg" id="owner-msg" style="display:none"></div>
   <h2 class="section-title">商品棚</h2>
+  <div class="search-bar" style="margin-top:4px">
+    <select id="product-sort">
+      <option value="">おすすめ順</option>
+      <option value="price-low">価格が安い順</option>
+      <option value="price-high">価格が高い順</option>
+      <option value="new">新着順</option>
+      <option value="name">商品名順</option>
+    </select>
+  </div>
   <div class="product-grid" id="product-grid"></div>
 
   <div class="cart-box">
@@ -175,8 +184,25 @@ fetch("/api/shops/" + slug)
       m.style.display = "block";
       m.textContent = "店主のことば：" + shop.message;
     }
+    renderProducts("");
+    afterShopLoad();
+    document.getElementById("product-sort").addEventListener("change", function () {
+      renderProducts(this.value);
+    });
+  })
+  .catch(() => {
+    document.getElementById("shop-name").textContent = "お店が見つかりませんでした";
+  });
+
+function renderProducts(sortKey) {
     const grid = document.getElementById("product-grid");
-    shop.products.forEach(function (p) {
+    grid.innerHTML = "";
+    const products = [...shop.products];
+    if (sortKey === "price-low") products.sort((a, b) => a.price - b.price);
+    else if (sortKey === "price-high") products.sort((a, b) => b.price - a.price);
+    else if (sortKey === "new") products.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+    else if (sortKey === "name") products.sort((a, b) => String(a.name).localeCompare(String(b.name), "ja"));
+    products.forEach(function (p) {
       const card = document.createElement("div");
       card.className = "product-card";
       const thumb = p.image
@@ -223,16 +249,15 @@ fetch("/api/shops/" + slug)
       card.appendChild(window.tsudoiAuth.makeHeart("product", slug, p.id));
       grid.appendChild(card);
     });
+}
+function afterShopLoad() {
     renderCart();
     if (new URLSearchParams(window.location.search).get("paid") === "1") {
       document.getElementById("paid-area").innerHTML = '<div class="paid-banner">ご購入ありがとうございました！（' + esc(shop.name) + "）</div>";
       cart = [];
       renderCart();
     }
-  })
-  .catch(() => {
-    document.getElementById("shop-name").textContent = "お店が見つかりませんでした";
-  });
+}
 
 document.getElementById("checkout-btn").addEventListener("click", function () {
   const msg = document.getElementById("cart-msg");

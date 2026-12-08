@@ -62,6 +62,20 @@
   <div class="search-bar">
     <input id="search-input" type="search" placeholder="お店・商品を検索（例：ステッカー、レコード）">
     <select id="genre-select"><option value="">すべてのジャンル</option></select>
+    <select id="price-select">
+      <option value="">すべての価格帯</option>
+      <option value="0-1000">〜¥1,000</option>
+      <option value="1000-3000">¥1,000〜¥3,000</option>
+      <option value="3000-10000">¥3,000〜¥10,000</option>
+      <option value="10000-">¥10,000〜</option>
+    </select>
+    <select id="sort-select">
+      <option value="">おすすめ順</option>
+      <option value="new">新着店舗順</option>
+      <option value="products">商品数が多い順</option>
+      <option value="name">店名順</option>
+      <option value="price-low">安い商品がある順</option>
+    </select>
   </div>
   <div class="floor-bar" id="floor-bar"></div>
   <div class="shop-grid" id="shop-grid"></div>
@@ -104,6 +118,8 @@ let shops = [];
 let currentFloor = "all";
 let keyword = "";
 let genre = "";
+let priceRange = "";
+let sortKey = "";
 
 function esc(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -156,9 +172,18 @@ function renderFloorBar() {
   });
 }
 
+function priceInRange(price) {
+  if (!priceRange) return true;
+  const parts = priceRange.split("-");
+  const min = Number(parts[0]) || 0;
+  const max = parts[1] ? Number(parts[1]) : Infinity;
+  return price >= min && price < max;
+}
+
 function shopMatches(shop) {
   if (currentFloor !== "all" && shop.floor !== currentFloor) return false;
   if (genre && shop.genre !== genre) return false;
+  if (priceRange && !(shop.products || []).some(p => priceInRange(p.price))) return false;
   if (!keyword) return true;
   const hay = [shop.name, shop.owner, shop.tagline, shop.genre, shop.message]
     .concat((shop.products || []).flatMap(p => [p.name, p.description]))
@@ -183,8 +208,14 @@ function recruitCard() {
 function renderShops() {
   const grid = document.getElementById("shop-grid");
   const list = shops.filter(shopMatches);
+  if (sortKey === "new") list.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  else if (sortKey === "products") list.sort((a, b) => (b.products || []).length - (a.products || []).length);
+  else if (sortKey === "name") list.sort((a, b) => String(a.name).localeCompare(String(b.name), "ja"));
+  else if (sortKey === "price-low") list.sort((a, b) =>
+    Math.min(...(a.products || []).map(p => p.price), Infinity) -
+    Math.min(...(b.products || []).map(p => p.price), Infinity));
   grid.innerHTML = "";
-  if (list.length === 0 && (keyword || genre)) {
+  if (list.length === 0 && (keyword || genre || priceRange)) {
     grid.innerHTML = "<p>条件に合うお店が見つかりませんでした。検索を変えてみてください。</p>";
     return;
   }
@@ -196,9 +227,9 @@ function renderShops() {
     const avatar = shop.profileImage
       ? '<img class="shop-avatar" src="' + esc(shop.profileImage) + '" alt="" onerror="this.remove()">'
       : "";
-    const matched = keyword
-      ? (shop.products || []).filter(p => (p.name + " " + (p.description || "")).toLowerCase().includes(keyword.toLowerCase()))
-      : [];
+    const matched = (shop.products || []).filter(p =>
+      (!keyword || (p.name + " " + (p.description || "")).toLowerCase().includes(keyword.toLowerCase())) &&
+      priceInRange(p.price) && (keyword || priceRange));
     card.innerHTML =
       '<div class="shop-banner" style="background:' + esc(shop.color) + '">' +
         '<div class="floor">' + esc(shop.floor) + " ｜ " + esc(shop.genre) + "</div>" +
@@ -208,7 +239,7 @@ function renderShops() {
         '<div class="tagline">' + esc(shop.tagline) + "</div>" +
         "<div>店主：" + esc(shop.owner) + " ／ 商品 " + shop.products.length + "点</div>" +
         (thumbs ? '<div class="shop-thumbs">' + thumbs + "</div>" : "") +
-        (matched.length ? '<div class="matched">「' + esc(keyword) + "」の商品：" + matched.map(p => esc(p.name)).join("、") + "</div>" : "") +
+        (matched.length ? '<div class="matched">合う商品：' + matched.map(p => esc(p.name) + "（¥" + Number(p.price).toLocaleString("ja-JP") + "）").join("、") + "</div>" : "") +
         '<span class="enter">お店に入る →</span>' +
       "</div>";
     if (shop.headerImage) {
@@ -233,6 +264,14 @@ document.getElementById("search-input").addEventListener("input", function () {
 });
 document.getElementById("genre-select").addEventListener("change", function () {
   genre = this.value;
+  renderShops();
+});
+document.getElementById("price-select").addEventListener("change", function () {
+  priceRange = this.value;
+  renderShops();
+});
+document.getElementById("sort-select").addEventListener("change", function () {
+  sortKey = this.value;
   renderShops();
 });
 
