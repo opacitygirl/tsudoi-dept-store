@@ -112,11 +112,43 @@ function loadAll() {
           ? o.items.map(i => i.name + " × " + i.qty).join("、")
           : (o.summary || "");
         div.innerHTML =
+          (o.shippedAt
+            ? '<span class="status approved">発送済み</span> '
+            : '<span class="status pending">未発送</span> ') +
           "<strong>" + o.shopName + "</strong> ｜ " + new Date(o.createdAt).toLocaleString("ja-JP") + "<br>" +
           "商品：" + items + "<br>" +
           "合計：¥" + Number(o.total).toLocaleString("ja-JP") + "<br>" +
           "購入者：" + (o.buyerName || "") + "（" + (o.email || "") + (o.phone ? " / " + o.phone : "") + "）<br>" +
-          "配送先：" + (o.address || "（未取得）");
+          "配送先：" + (o.address || "（未取得）") +
+          (o.shippedAt
+            ? "<br>発送日時：" + new Date(o.shippedAt).toLocaleString("ja-JP") +
+              (o.trackingNumber ? " ｜ 伝票番号：" + o.trackingNumber : "")
+            : "");
+        if (!o.shippedAt) {
+          const row = document.createElement("div");
+          row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px";
+          const tracking = document.createElement("input");
+          tracking.placeholder = "伝票番号（任意）";
+          tracking.maxLength = 60;
+          tracking.style.cssText = "flex:1;min-width:160px;padding:8px 10px;border:1px solid #e3dcc9;border-radius:6px;font-family:inherit;font-size:14px;background:#fffdf8";
+          const btn = document.createElement("button");
+          btn.className = "small-btn";
+          btn.textContent = "発送済みにする";
+          btn.addEventListener("click", function () {
+            if (!confirm("この注文を発送済みにしますか？\n購入者（" + (o.email || "メールアドレス未取得") + "）へ発送連絡メールが届きます。")) return;
+            btn.disabled = true;
+            fetch("/api/admin/orders/" + encodeURIComponent(o.id) + "/ship", {
+              method: "POST", headers: headers(),
+              body: JSON.stringify({ trackingNumber: tracking.value })
+            }).then(r => r.json()).then(d => {
+              if (d.ok) loadAll();
+              else { alert(d.error || "失敗しました"); btn.disabled = false; }
+            }).catch(() => { alert("接続できませんでした。"); btn.disabled = false; });
+          });
+          row.appendChild(tracking);
+          row.appendChild(btn);
+          div.appendChild(row);
+        }
         box.appendChild(div);
       });
     })
