@@ -13,6 +13,7 @@
 <header class="site-header">
   <a class="logo" href="index.html">つどい百貨店</a>
   <nav>
+    <a href="#events">催事</a>
     <a href="#shops">フロアガイド</a>
     <a href="#flow">出店の流れ</a>
     <a href="apply.html">出店申込</a>
@@ -23,15 +24,38 @@
   <p class="eyebrow">TSUDOI DEPARTMENT STORE</p>
   <h1>つどい百貨店</h1>
   <div class="ornament">― ◆ ―</div>
-  <p>ここは、誰でもお店を出せる百貨店です。<br>各テナントが店名も商品も自由に決めて、それぞれの「お店」で営業しています。</p>
+  <p>ここは、誰でもお店を出せる百貨店です。<br>面白い人が店名も商品も自由に決めて、それぞれの小さな「お店」で営業しています。</p>
   <div class="hero-cta">
-    <a class="btn" href="#shops">フロアガイドを見る</a>
+    <a class="btn" href="#events">催事を見る</a>
+    <a class="btn ghost" href="#shops">フロアガイドを見る</a>
     <a class="btn ghost" href="apply.html">出店を申し込む</a>
   </div>
 </div>
 
 <main>
+  <div class="guide-boxes">
+    <div class="guide-box">
+      <h3>お買い物に来た方へ</h3>
+      <p>フロアを回って気になるお店に入るもよし、催事でテーマごとのピックアップを眺めるもよし。お店ごとにカートと決済が分かれています。</p>
+      <a href="#shops">フロアガイドへ →</a>
+    </div>
+    <div class="guide-box">
+      <h3>お店を出したい方へ</h3>
+      <p>店名も商品も自由。申込を承認すると、あなたのお店ページが自動で生まれます。商品の追加も色や写真の設定も、店主用ページから自分でできます。</p>
+      <a href="apply.html">出店を申し込む →</a>
+    </div>
+  </div>
+
+  <h2 class="section-title" id="events">催事</h2>
+  <p class="section-lead">テーマごとに、各お店から商品をピックアップしてお届けします。</p>
+  <div class="event-grid" id="event-grid"></div>
+  <p class="msg" id="event-msg"></p>
+
   <h2 class="section-title" id="shops">フロアガイド</h2>
+  <div class="search-bar">
+    <input id="search-input" type="search" placeholder="お店・商品を検索（例：ステッカー、レコード）">
+    <select id="genre-select"><option value="">すべてのジャンル</option></select>
+  </div>
   <div class="floor-bar" id="floor-bar"></div>
   <div class="shop-grid" id="shop-grid"></div>
   <p class="msg" id="load-msg"></p>
@@ -66,6 +90,46 @@ const FLOORS = [
 ];
 let shops = [];
 let currentFloor = "all";
+let keyword = "";
+let genre = "";
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+
+function eventCard(ev) {
+  const card = document.createElement("a");
+  card.className = "event-card";
+  card.href = "event.html?id=" + encodeURIComponent(ev.id);
+  card.style.background = ev.color || "#7f1d2e";
+  if (ev.image) {
+    card.style.backgroundImage = 'linear-gradient(rgba(10,14,26,.35), rgba(10,14,26,.55)), url("' + String(ev.image).replace(/"/g, "%22") + '")';
+    card.style.backgroundSize = "cover";
+    card.style.backgroundPosition = "center";
+  }
+  card.innerHTML =
+    '<span class="event-badge">催事</span>' +
+    "<h3>" + esc(ev.title) + "</h3>" +
+    "<p>" + esc((ev.intro || "").slice(0, 80)) + "</p>" +
+    '<span class="event-count">ピックアップ ' + (ev.items ? ev.items.length : 0) + "点 →</span>";
+  return card;
+}
+
+fetch("/api/events")
+  .then(r => r.json())
+  .then(events => {
+    const box = document.getElementById("event-grid");
+    if (!events.length) {
+      document.getElementById("event-msg").textContent = "催事は準備中です。お楽しみに。";
+      return;
+    }
+    events.forEach(function (ev) { box.appendChild(eventCard(ev)); });
+  })
+  .catch(() => {
+    document.getElementById("event-msg").textContent = "催事の読み込みに失敗しました。";
+  });
 
 function renderFloorBar() {
   const bar = document.getElementById("floor-bar");
@@ -80,25 +144,59 @@ function renderFloorBar() {
   });
 }
 
+function shopMatches(shop) {
+  if (currentFloor !== "all" && shop.floor !== currentFloor) return false;
+  if (genre && shop.genre !== genre) return false;
+  if (!keyword) return true;
+  const hay = [shop.name, shop.owner, shop.tagline, shop.genre, shop.message]
+    .concat((shop.products || []).flatMap(p => [p.name, p.description]))
+    .join(" ").toLowerCase();
+  return hay.includes(keyword.toLowerCase());
+}
+
+function recruitCard() {
+  const card = document.createElement("a");
+  card.className = "shop-card recruit-card";
+  card.href = "apply.html";
+  card.innerHTML =
+    '<div class="recruit-inner">' +
+      '<span class="event-badge">出店者募集中</span>' +
+      "<h3>この場所、空いてます</h3>" +
+      "<p>店名も商品も自由に決められます。あなたのお店を開きませんか。</p>" +
+      '<span class="enter">出店を申し込む →</span>' +
+    "</div>";
+  return card;
+}
+
 function renderShops() {
   const grid = document.getElementById("shop-grid");
-  const list = currentFloor === "all" ? shops : shops.filter(s => s.floor === currentFloor);
+  const list = shops.filter(shopMatches);
   grid.innerHTML = "";
-  if (list.length === 0) {
-    grid.innerHTML = "<p>このフロアにはまだお店がありません。</p>";
+  if (list.length === 0 && (keyword || genre)) {
+    grid.innerHTML = "<p>条件に合うお店が見つかりませんでした。検索を変えてみてください。</p>";
     return;
   }
   list.forEach(function (shop) {
     const card = document.createElement("div");
     card.className = "shop-card";
+    const thumbs = (shop.products || []).filter(p => p.image).slice(0, 3)
+      .map(p => '<img src="' + esc(p.image) + '" alt="" onerror="this.remove()">').join("");
+    const avatar = shop.profileImage
+      ? '<img class="shop-avatar" src="' + esc(shop.profileImage) + '" alt="" onerror="this.remove()">'
+      : "";
+    const matched = keyword
+      ? (shop.products || []).filter(p => (p.name + " " + (p.description || "")).toLowerCase().includes(keyword.toLowerCase()))
+      : [];
     card.innerHTML =
-      '<div class="shop-banner" style="background:' + shop.color + '">' +
-        '<div class="floor">' + shop.floor + " ｜ " + shop.genre + '</div>' +
-        "<h3>" + shop.name + "</h3>" +
+      '<div class="shop-banner" style="background:' + esc(shop.color) + '">' +
+        '<div class="floor">' + esc(shop.floor) + " ｜ " + esc(shop.genre) + "</div>" +
+        "<h3>" + avatar + esc(shop.name) + "</h3>" +
       "</div>" +
       '<div class="shop-meta">' +
-        '<div class="tagline">' + shop.tagline + "</div>" +
-        "<div>店主：" + shop.owner + " ／ 商品 " + shop.products.length + "点</div>" +
+        '<div class="tagline">' + esc(shop.tagline) + "</div>" +
+        "<div>店主：" + esc(shop.owner) + " ／ 商品 " + shop.products.length + "点</div>" +
+        (thumbs ? '<div class="shop-thumbs">' + thumbs + "</div>" : "") +
+        (matched.length ? '<div class="matched">「' + esc(keyword) + "」の商品：" + matched.map(p => esc(p.name)).join("、") + "</div>" : "") +
         '<span class="enter">お店に入る →</span>' +
       "</div>";
     if (shop.headerImage) {
@@ -109,15 +207,36 @@ function renderShops() {
       banner.style.backgroundPosition = "center";
     }
     card.addEventListener("click", function () {
-      window.location.href = "shop.html?slug=" + shop.slug;
+      window.location.href = "shop.html?slug=" + encodeURIComponent(shop.slug);
     });
     grid.appendChild(card);
   });
+  if (!keyword && !genre) grid.appendChild(recruitCard());
 }
+
+document.getElementById("search-input").addEventListener("input", function () {
+  keyword = this.value.trim();
+  renderShops();
+});
+document.getElementById("genre-select").addEventListener("change", function () {
+  genre = this.value;
+  renderShops();
+});
 
 fetch("/api/shops")
   .then(r => r.json())
-  .then(data => { shops = data; renderFloorBar(); renderShops(); })
+  .then(data => {
+    shops = data;
+    const sel = document.getElementById("genre-select");
+    [...new Set(shops.map(s => s.genre).filter(Boolean))].sort().forEach(function (g) {
+      const o = document.createElement("option");
+      o.value = g;
+      o.textContent = g;
+      sel.appendChild(o);
+    });
+    renderFloorBar();
+    renderShops();
+  })
   .catch(() => { document.getElementById("load-msg").textContent = "お店の読み込みに失敗しました。"; });
 </script>
 </body>

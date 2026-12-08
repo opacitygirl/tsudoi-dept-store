@@ -49,6 +49,11 @@ let shop = null;
 let cart = JSON.parse(localStorage.getItem(cartKey) || "[]");
 
 function fmt(n) { return "¥" + n.toLocaleString("ja-JP"); }
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
 
 function renderCart() {
   const lines = document.getElementById("cart-lines");
@@ -63,7 +68,7 @@ function renderCart() {
       total += p.price * item.quantity;
       const row = document.createElement("div");
       row.className = "cart-line";
-      row.innerHTML = "<span>" + p.name + " × " + item.quantity + "</span><span>" + fmt(p.price * item.quantity) + "</span>";
+      row.innerHTML = "<span>" + esc(p.name) + " × " + item.quantity + "</span><span>" + fmt(p.price * item.quantity) + "</span>";
       lines.appendChild(row);
     });
   }
@@ -110,9 +115,9 @@ fetch("/api/shops/" + slug)
       const card = document.createElement("div");
       card.className = "product-card";
       const thumb = p.image
-        ? '<div class="thumb"><img src="' + p.image + '" alt="" onerror="this.parentNode.textContent=\'🛍️\'"></div>'
+        ? '<div class="thumb"><img src="' + esc(p.image) + '" alt="" onerror="this.parentNode.textContent=\'🛍️\'"></div>'
         : '<div class="thumb">🛍️</div>';
-      card.innerHTML = thumb + '<h3>' + p.name + '</h3><p class="desc">' + (p.description || "") + '</p><p class="price">' + fmt(p.price) + '</p>';
+      card.innerHTML = thumb + '<h3>' + esc(p.name) + '</h3><p class="desc">' + esc(p.description || "") + '</p><p class="price">' + fmt(p.price) + '</p>';
       const btn = document.createElement("button");
       btn.className = "btn";
       btn.textContent = "カートに入れる";
@@ -122,7 +127,7 @@ fetch("/api/shops/" + slug)
     });
     renderCart();
     if (new URLSearchParams(window.location.search).get("paid") === "1") {
-      document.getElementById("paid-area").innerHTML = '<div class="paid-banner">ご購入ありがとうございました！（' + shop.name + "）</div>";
+      document.getElementById("paid-area").innerHTML = '<div class="paid-banner">ご購入ありがとうございました！（' + esc(shop.name) + "）</div>";
       cart = [];
       renderCart();
     }

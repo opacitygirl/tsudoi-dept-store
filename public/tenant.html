@@ -108,6 +108,11 @@ document.getElementById("nav-shop").href = "shop.html?slug=" + encodeURIComponen
 function tenantKey() { return sessionStorage.getItem(storeKey) || ""; }
 function headers() { return { "Content-Type": "application/json", "x-tenant-key": tenantKey() }; }
 function yen(n) { return "¥" + Number(n).toLocaleString("ja-JP"); }
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
 
 function showLogin(msg, isError) {
   document.getElementById("login-card").style.display = "block";
@@ -201,13 +206,13 @@ function orderCard(o) {
       ? '<span class="status approved">発送済み</span> '
       : '<span class="status pending">未発送</span> ') +
     "<strong></strong> ｜ " + new Date(o.createdAt).toLocaleString("ja-JP") + "<br>" +
-    "商品：" + items + "<br>" +
+    "商品：" + esc(items) + "<br>" +
     "合計：" + yen(o.total) + "<br>" +
-    "購入者：" + (o.buyerName || "") + "（" + (o.email || "") + (o.phone ? " / " + o.phone : "") + "）<br>" +
-    "配送先：" + (o.address || "（未取得）") +
+    "購入者：" + esc(o.buyerName || "") + "（" + esc(o.email || "") + (o.phone ? " / " + esc(o.phone) : "") + "）<br>" +
+    "配送先：" + esc(o.address || "（未取得）") +
     (o.shippedAt
       ? "<br>発送日時：" + new Date(o.shippedAt).toLocaleString("ja-JP") +
-        (o.trackingNumber ? " ｜ 伝票番号：" + o.trackingNumber : "")
+        (o.trackingNumber ? " ｜ 伝票番号：" + esc(o.trackingNumber) : "")
       : "");
   head.querySelector("strong").textContent = o.shopName || "";
   div.appendChild(head);
