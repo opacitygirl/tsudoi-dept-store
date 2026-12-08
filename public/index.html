@@ -221,6 +221,7 @@ function renderShops() {
     card.addEventListener("click", function () {
       window.location.href = "shop.html?slug=" + encodeURIComponent(shop.slug);
     });
+    card.appendChild(window.tsudoiAuth.makeHeart("shop", shop.slug));
     grid.appendChild(card);
   });
   if (!keyword && !genre) grid.appendChild(recruitCard());
@@ -250,6 +251,7 @@ function productMiniCard(shopSlug, shopName, p, badge) {
     "<h3>" + esc(p.name) + '</h3><p class="desc">' + esc(shopName) + "</p>" +
     (soldOut ? '<span class="stock-badge soldout">売り切れ</span>' : "") +
     '<p class="price">¥' + Number(p.price).toLocaleString("ja-JP") + "</p>";
+  card.appendChild(window.tsudoiAuth.makeHeart("product", shopSlug, p.id));
   return card;
 }
 
@@ -299,6 +301,7 @@ fetch("/api/shops")
   })
   .catch(() => { document.getElementById("load-msg").textContent = "お店の読み込みに失敗しました。"; });
 </script>
+<script src="auth.js"></script>
 <script src="ticker.js"></script>
 </body>
 </html>

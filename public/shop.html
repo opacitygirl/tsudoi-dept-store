@@ -23,12 +23,12 @@
   <img id="shop-avatar" alt="" style="display:none;width:84px;height:84px;border-radius:50%;object-fit:cover;border:3px solid rgba(255,255,255,.85);box-shadow:0 4px 14px rgba(0,0,0,.35);margin-bottom:10px">
   <h1 id="shop-name">読み込み中…</h1>
   <p id="shop-tagline"></p>
+  <div id="shop-sns" class="shop-sns" style="display:none"></div>
 </div>
 
 <main>
   <div id="paid-area"></div>
   <div class="owner-msg" id="owner-msg" style="display:none"></div>
-  <p id="shop-sns" style="display:none;text-align:center;font-weight:800;margin:14px 0"></p>
   <h2 class="section-title">商品棚</h2>
   <div class="product-grid" id="product-grid"></div>
 
@@ -165,8 +165,8 @@ fetch("/api/shops/" + slug)
     if (sns.website) snsLinks.push('<a href="' + esc(sns.website) + '" target="_blank" rel="noopener">ウェブサイト</a>');
     if (snsLinks.length) {
       const snsEl = document.getElementById("shop-sns");
-      snsEl.style.display = "block";
-      snsEl.innerHTML = snsLinks.join("　｜　");
+      snsEl.style.display = "flex";
+      snsEl.innerHTML = snsLinks.join("");
     }
     document.getElementById("shop-name").textContent = shop.name;
     document.getElementById("shop-tagline").textContent = shop.tagline + "（店主：" + shop.owner + "）";
@@ -220,6 +220,7 @@ fetch("/api/shops/" + slug)
       btn.disabled = soldOut;
       btn.addEventListener("click", function () { addToCart(p, selectedQty); });
       card.appendChild(btn);
+      card.appendChild(window.tsudoiAuth.makeHeart("product", slug, p.id));
       grid.appendChild(card);
     });
     renderCart();
@@ -241,7 +242,7 @@ document.getElementById("checkout-btn").addEventListener("click", function () {
   fetch("/api/shops/" + slug + "/create-checkout-session", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ cart: cart })
+    body: JSON.stringify({ cart: cart, memberEmail: (window.tsudoiAuth.user() || {}).email || "" })
   })
     .then(r => r.json())
     .then(data => {
@@ -261,6 +262,7 @@ document.getElementById("checkout-btn").addEventListener("click", function () {
     });
 });
 </script>
+<script src="auth.js"></script>
 <script src="ticker.js"></script>
 </body>
 </html>

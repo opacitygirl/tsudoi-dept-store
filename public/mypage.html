@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>マイページ｜つどい百貨店</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@400;500;700;800&family=M+PLUS+Rounded+1c:wght@700;800&family=Yusei+Magic&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="logo" href="index.html">つどい百貨店</a>
+  <nav>
+    <a href="index.html#events">催事</a>
+    <a href="index.html#shops">フロアガイド</a>
+    <a href="apply.html">出店申込</a>
+  </nav>
+</header>
+<div class="ticker"><span class="ticker-inner" id="ticker-inner"></span></div>
+
+<div class="hero">
+  <p class="eyebrow">MY PAGE</p>
+  <h1 id="page-title">ログイン・会員登録</h1>
+  <div class="ornament">― ◆ ―</div>
+  <p>会員になると、お気に入りの保存と注文履歴の確認ができます。</p>
+</div>
+
+<main>
+  <!-- パスワード再設定 -->
+  <form class="form-card" id="reset-form" style="display:none">
+    <h3 style="margin-top:0">新しいパスワードを設定</h3>
+    <label>新しいパスワード（8文字以上）</label>
+    <input id="reset-password" type="password" required minlength="8" autocomplete="new-password">
+    <div class="cta-row"><button class="btn" type="submit">パスワードを変更</button></div>
+    <p class="msg" id="reset-msg"></p>
+  </form>
+
+  <!-- ログイン -->
+  <div id="auth-area">
+    <form class="form-card" id="login-form">
+      <h3 style="margin-top:0">ログイン</h3>
+      <label>メールアドレス</label>
+      <input id="login-email" type="email" required autocomplete="email">
+      <label>パスワード</label>
+      <input id="login-password" type="password" required autocomplete="current-password">
+      <div class="cta-row"><button class="btn" type="submit">ログイン</button></div>
+      <p class="msg" id="login-msg"></p>
+      <p style="font-size:14px"><a href="#" id="forgot-link">パスワードを忘れた方はこちら</a></p>
+    </form>
+
+    <form class="form-card" id="register-form" style="margin-top:24px">
+      <h3 style="margin-top:0">会員登録（無料）</h3>
+      <label>お名前 *</label>
+      <input id="reg-name" required maxlength="60" autocomplete="name">
+      <label>メールアドレス *</label>
+      <input id="reg-email" type="email" required autocomplete="email">
+      <label>パスワード（8文字以上）*</label>
+      <input id="reg-password" type="password" required minlength="8" autocomplete="new-password">
+      <label>住所（任意）</label>
+      <input id="reg-address" maxlength="200" autocomplete="street-address" placeholder="例：東京都世田谷区北沢5-0-0">
+      <label>電話番号（任意）</label>
+      <input id="reg-phone" type="tel" maxlength="30" autocomplete="tel">
+      <div class="cta-row"><button class="btn" type="submit">会員登録する</button></div>
+      <p class="msg" id="reg-msg"></p>
+    </form>
+  </div>
+
+  <!-- ログイン後 -->
+  <div id="member-area" style="display:none">
+    <form class="form-card" id="profile-form">
+      <h3 style="margin-top:0">会員情報</h3>
+      <label>お名前</label>
+      <input id="prof-name" required maxlength="60">
+      <label>メールアドレス（変更不可）</label>
+      <input id="prof-email" type="email" disabled>
+      <label>住所</label>
+      <input id="prof-address" maxlength="200">
+      <label>電話番号</label>
+      <input id="prof-phone" type="tel" maxlength="30">
+      <div class="cta-row"><button class="btn" type="submit">保存する</button></div>
+      <p class="msg" id="prof-msg"></p>
+    </form>
+
+    <h2 class="section-title">お気に入りの商品</h2>
+    <div class="product-grid" id="fav-products"></div>
+    <p class="msg" id="fav-products-msg"></p>
+
+    <h2 class="section-title">お気に入りのお店</h2>
+    <div class="shop-grid" id="fav-shops"></div>
+    <p class="msg" id="fav-shops-msg"></p>
+
+    <h2 class="section-title">注文履歴</h2>
+    <div id="order-list"></div>
+    <p class="msg" id="order-msg"></p>
+
+    <div class="cta-row" style="margin-top:32px">
+      <button class="btn ghost" id="logout-btn" style="background:#fff;color:var(--ink)">ログアウト</button>
+    </div>
+  </div>
+
+  <p style="margin-top:24px"><a href="index.html">← 百貨店トップに戻る</a></p>
+</main>
+
+<footer>
+  つどい百貨店（プロトタイプ）<br>
+  <a href="index.html#events">催事</a><a href="index.html#shops">フロアガイド</a><a href="apply.html">出店申込</a><a href="guide.html">出店者ガイド</a><a href="legal.html">特定商取引法に基づく表記</a><a href="privacy.html">プライバシーポリシー</a>
+</footer>
+
+<script>
+const TOKEN_KEY = "tsudoi-token";
+function token() { return localStorage.getItem(TOKEN_KEY) || ""; }
+function headers() { return { "Content-Type": "application/json", "Authorization": "Bearer " + token() }; }
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+  });
+}
+function showMsg(id, text, ok) {
+  const el = document.getElementById(id);
+  el.className = "msg " + (ok ? "ok" : "error");
+  el.textContent = text;
+}
+
+// パスワード再設定リンクから来た場合
+const resetToken = new URLSearchParams(window.location.search).get("reset");
+if (resetToken) {
+  document.getElementById("reset-form").style.display = "block";
+  document.getElementById("auth-area").style.display = "none";
+  document.getElementById("page-title").textContent = "パスワード再設定";
+}
+document.getElementById("reset-form").addEventListener("submit", function (e) {
+  e.preventDefault();
+  fetch("/api/auth/password-reset", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token: resetToken, password: document.getElementById("reset-password").value })
+  }).then(r => r.json()).then(d => {
+    if (d.ok) {
+      showMsg("reset-msg", "パスワードを変更しました。ログインしてください。", true);
+      document.getElementById("reset-form").style.display = "none";
+      document.getElementById("auth-area").style.display = "block";
+    } else showMsg("reset-msg", d.error || "失敗しました", false);
+  }).catch(() => showMsg("reset-msg", "接続できませんでした", false));
+});
+
+document.getElementById("login-form").addEventListener("submit", function (e) {
+  e.preventDefault();
+  fetch("/api/auth/login", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email: document.getElementById("login-email").value,
+      password: document.getElementById("login-password").value
+    })
+  }).then(r => r.json()).then(d => {
+    if (d.ok) { localStorage.setItem(TOKEN_KEY, d.token); loadMember(); }
+    else showMsg("login-msg", d.error || "ログインできませんでした", false);
+  }).catch(() => showMsg("login-msg", "接続できませんでした", false));
+});
+
+document.getElementById("register-form").addEventListener("submit", function (e) {
+  e.preventDefault();
+  fetch("/api/auth/register", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: document.getElementById("reg-name").value,
+      email: document.getElementById("reg-email").value,
+      password: document.getElementById("reg-password").value,
+      address: document.getElementById("reg-address").value,
+      phone: document.getElementById("reg-phone").value
+    })
+  }).then(r => r.json()).then(d => {
+    if (d.ok) { localStorage.setItem(TOKEN_KEY, d.token); loadMember(); }
+    else showMsg("reg-msg", d.error || "登録できませんでした", false);
+  }).catch(() => showMsg("reg-msg", "接続できませんでした", false));
+});
+
+document.getElementById("forgot-link").addEventListener("click", function (e) {
+  e.preventDefault();
+  const email = document.getElementById("login-email").value.trim();
+  if (!email) { showMsg("login-msg", "先にメールアドレスを入力してください", false); return; }
+  fetch("/api/auth/password-reset-request", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: email })
+  }).then(r => r.json()).then(() => {
+    showMsg("login-msg", "登録がある場合、再設定リンクをメールで送りました。", true);
+  }).catch(() => showMsg("login-msg", "接続できませんでした", false));
+});
+
+document.getElementById("profile-form").addEventListener("submit", function (e) {
+  e.preventDefault();
+  fetch("/api/auth/me", {
+    method: "PUT", headers: headers(),
+    body: JSON.stringify({
+      name: document.getElementById("prof-name").value,
+      address: document.getElementById("prof-address").value,
+      phone: document.getElementById("prof-phone").value
+    })
+  }).then(r => r.json()).then(d => {
+    showMsg("prof-msg", d.ok ? "保存しました" : (d.error || "失敗しました"), d.ok);
+  }).catch(() => showMsg("prof-msg", "接続できませんでした", false));
+});
+
+document.getElementById("logout-btn").addEventListener("click", function () {
+  fetch("/api/auth/logout", { method: "POST", headers: headers() })
+    .finally(function () {
+      localStorage.removeItem(TOKEN_KEY);
+      window.location.reload();
+    });
+});
+
+function loadMember() {
+  if (!token()) return;
+  fetch("/api/auth/me", { headers: headers() })
+    .then(r => r.ok ? r.json() : null)
+    .then(d => {
+      if (!d || !d.user) { localStorage.removeItem(TOKEN_KEY); return; }
+      const u = d.user;
+      document.getElementById("auth-area").style.display = "none";
+      document.getElementById("member-area").style.display = "block";
+      document.getElementById("page-title").textContent = "マイページ";
+      document.getElementById("prof-name").value = u.name || "";
+      document.getElementById("prof-email").value = u.email || "";
+      document.getElementById("prof-address").value = u.address || "";
+      document.getElementById("prof-phone").value = u.phone || "";
+      loadFavorites(u.favorites || { products: [], shops: [] });
+      loadOrders();
+    })
+    .catch(() => {});
+}
+
+function loadFavorites(favorites) {
+  fetch("/api/shops").then(r => r.json()).then(shops => {
+    const bySlug = {};
+    shops.forEach(s => { bySlug[s.slug] = s; });
+
+    const pGrid = document.getElementById("fav-products");
+    pGrid.innerHTML = "";
+    let pCount = 0;
+    (favorites.products || []).forEach(f => {
+      const shop = bySlug[f.shopSlug];
+      if (!shop) return;
+      const p = (shop.products || []).find(x => x.id === f.productId);
+      if (!p) return;
+      pCount++;
+      const card = document.createElement("a");
+      card.className = "product-card";
+      card.href = "shop.html?slug=" + encodeURIComponent(shop.slug);
+      card.style.textDecoration = "none";
+      card.style.color = "inherit";
+      const thumb = p.image
+        ? '<div class="thumb"><img src="' + esc(p.image) + '" alt="" onerror="this.parentNode.textContent=\'🛍️\'"></div>'
+        : '<div class="thumb">🛍️</div>';
+      card.innerHTML = thumb + "<h3>" + esc(p.name) + '</h3><p class="desc">' + esc(shop.name) +
+        '</p><p class="price">¥' + Number(p.price).toLocaleString("ja-JP") + "</p>";
+      pGrid.appendChild(card);
+    });
+    if (!pCount) document.getElementById("fav-products-msg").textContent = "まだお気に入りの商品はありません。商品の♡を押すと保存できます。";
+
+    const sGrid = document.getElementById("fav-shops");
+    sGrid.innerHTML = "";
+    let sCount = 0;
+    (favorites.shops || []).forEach(slug => {
+      const shop = bySlug[slug];
+      if (!shop) return;
+      sCount++;
+      const card = document.createElement("a");
+      card.className = "shop-card";
+      card.href = "shop.html?slug=" + encodeURIComponent(shop.slug);
+      card.style.textDecoration = "none";
+      card.style.color = "inherit";
+      card.innerHTML = '<div class="shop-banner" style="background:' + esc(shop.color) + '">' +
+        '<div class="floor">' + esc(shop.floor) + " ｜ " + esc(shop.genre) + "</div><h3>" + esc(shop.name) + "</h3></div>" +
+        '<div class="shop-meta"><div class="tagline">' + esc(shop.tagline) + '</div><span class="enter">お店に入る →</span></div>';
+      sGrid.appendChild(card);
+    });
+    if (!sCount) document.getElementById("fav-shops-msg").textContent = "まだお気に入りのお店はありません。お店カードの♡を押すと保存できます。";
+  }).catch(() => {});
+}
+
+function loadOrders() {
+  fetch("/api/auth/orders", { headers: headers() })
+    .then(r => r.json())
+    .then(orders => {
+      const list = document.getElementById("order-list");
+      if (!Array.isArray(orders) || !orders.length) {
+        document.getElementById("order-msg").textContent = "まだ注文履歴はありません（登録メールアドレスで購入した注文が表示されます）。";
+        return;
+      }
+      list.innerHTML = orders.map(o =>
+        '<div class="cart-box" style="margin:12px 0">' +
+        "<strong>" + esc(o.shopName) + "</strong>　" + esc(new Date(o.createdAt).toLocaleString("ja-JP")) + "<br>" +
+        esc(o.summary) + "<br>合計 ¥" + Number(o.total).toLocaleString("ja-JP") +
+        "　" + (o.shippedAt ? "発送済み" : "発送準備中") +
+        "</div>"
+      ).join("");
+    })
+    .catch(() => {});
+}
+
+loadMember();
+</script>
+<script src="auth.js"></script>
+<script src="ticker.js"></script>
+</body>
+</html>
