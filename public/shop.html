@@ -38,10 +38,18 @@
     <button class="btn" id="checkout-btn">購入手続きへ（Stripe）</button>
     <p class="msg" id="cart-msg"></p>
   </div>
+  <div class="cart-box" id="seller-box" style="display:none">
+    <h3>販売事業者について</h3>
+    <p id="seller-info" style="line-height:1.95;font-size:14.5px"></p>
+    <p style="font-size:14px">送料・発送・返品等の条件は、<a href="legal.html">特定商取引法に基づく表記</a>をご覧ください。</p>
+  </div>
   <p style="margin-top:20px"><a href="index.html">← 百貨店トップに戻る</a> ｜ <a id="tenant-link" href="#">店主の方はこちら（商品の編集）</a></p>
 </main>
 
-<footer>つどい百貨店（プロトタイプ）</footer>
+<footer>
+  つどい百貨店（プロトタイプ）<br>
+  <a href="legal.html">特定商取引法に基づく表記</a><a href="privacy.html">プライバシーポリシー</a>
+</footer>
 
 <script>
 const slug = new URLSearchParams(window.location.search).get("slug");
@@ -105,6 +113,12 @@ fetch("/api/shops/" + slug)
       av.src = shop.profileImage;
       av.style.display = "inline-block";
     }
+    const sellerBox = document.getElementById("seller-box");
+    sellerBox.style.display = "block";
+    document.getElementById("seller-info").innerHTML =
+      "販売事業者：" + esc(shop.sellerName || shop.owner) + "<br>" +
+      "連絡先：" + (shop.publicEmail ? esc(shop.publicEmail) : "運営メール ykcstk+tsudoi@gmail.com 経由でお店へおつなぎします") + "<br>" +
+      "所在地・電話番号：請求があれば遅滞なく開示します";
     document.getElementById("shop-name").textContent = shop.name;
     document.getElementById("shop-tagline").textContent = shop.tagline + "（店主：" + shop.owner + "）";
     if (shop.message) {

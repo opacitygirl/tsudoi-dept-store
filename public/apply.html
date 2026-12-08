@@ -43,6 +43,8 @@
     <input name="tagline" maxlength="80" placeholder="例：シティポップの名盤を集めました">
     <label>店主のことば</label>
     <textarea name="message" rows="3" maxlength="300"></textarea>
+    <label>販売事業者名（任意・お店ページに公開されます）</label>
+    <input name="sellerName" maxlength="60" placeholder="空欄の場合はお名前を表示します">
     <label>最初の商品の名前 *</label>
     <input name="productName" required maxlength="60">
     <label>価格（円）*</label>
@@ -90,6 +92,7 @@ document.getElementById("apply-form").addEventListener("submit", function (e) {
     floor: f.get("floor"),
     tagline: f.get("tagline"),
     message: f.get("message"),
+    sellerName: f.get("sellerName"),
     agreed: f.get("agreed") === "on",
     product: {
       name: f.get("productName"),
