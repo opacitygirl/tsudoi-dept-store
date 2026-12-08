@@ -93,7 +93,6 @@ h1, h2, h3, h4, .logo, .btn, .floor-btn, .small-btn {
   letter-spacing: 4px;
   padding: 5px 16px;
   border-radius: 999px;
-  transform: rotate(-1.5deg);
   margin: 0 0 18px;
 }
 .hero h1 {
@@ -150,9 +149,9 @@ main { max-width: 1060px; margin: 0 auto; padding: 28px 20px 64px; }
   overflow: hidden;
   min-height: 160px;
   box-shadow: var(--shadow);
-  transition: transform .15s ease, box-shadow .15s ease;
+  transition: transform .25s cubic-bezier(.22,.61,.36,1), box-shadow .25s cubic-bezier(.22,.61,.36,1);
 }
-.event-card:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
+.event-card:hover { transform: translateY(-4px); box-shadow: 5px 8px 0 var(--ink); }
 .event-card > * { position: relative; z-index: 1; }
 .event-badge {
   display: inline-block;
@@ -164,7 +163,6 @@ main { max-width: 1060px; margin: 0 auto; padding: 28px 20px 64px; }
   border: 2px solid var(--ink);
   border-radius: 999px;
   padding: 3px 14px;
-  transform: rotate(-2deg);
 }
 .event-card h3 { font-size: 23px; font-weight: 800; letter-spacing: 1px; margin: 14px 0 8px; text-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
 .event-card p { margin: 0 0 14px; font-size: 14px; line-height: 1.9; }
@@ -201,7 +199,7 @@ main { max-width: 1060px; margin: 0 auto; padding: 28px 20px 64px; }
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  transition: all .12s ease;
+  transition: all .18s cubic-bezier(.22,.61,.36,1);
 }
 .floor-btn:hover { background: #fff3d6; transform: translateY(-1px); }
 .floor-btn.active { background: var(--teal); color: #fff; box-shadow: var(--shadow-sm); }
@@ -215,9 +213,9 @@ main { max-width: 1060px; margin: 0 auto; padding: 28px 20px 64px; }
   overflow: hidden;
   cursor: pointer;
   box-shadow: var(--shadow);
-  transition: transform .15s ease, box-shadow .15s ease;
+  transition: transform .25s cubic-bezier(.22,.61,.36,1), box-shadow .25s cubic-bezier(.22,.61,.36,1);
 }
-.shop-card:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
+.shop-card:hover { transform: translateY(-4px); box-shadow: 5px 8px 0 var(--ink); }
 .shop-banner {
   position: relative;
   padding: 22px 18px;
@@ -287,7 +285,6 @@ main { max-width: 1060px; margin: 0 auto; padding: 28px 20px 64px; }
   border: 2px solid var(--ink);
   font-weight: 800;
   font-size: 17px;
-  transform: rotate(-4deg);
 }
 .step:nth-child(2) .num { background: var(--teal); }
 .step:nth-child(3) .num { background: var(--blue); }
@@ -309,7 +306,7 @@ main { max-width: 1060px; margin: 0 auto; padding: 28px 20px 64px; }
   cursor: pointer;
   text-decoration: none;
   box-shadow: var(--shadow-sm);
-  transition: all .12s ease;
+  transition: all .18s cubic-bezier(.22,.61,.36,1);
 }
 .btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
 .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
@@ -352,7 +349,7 @@ footer a:hover { text-decoration: underline; }
   padding: 16px;
   text-align: center;
   box-shadow: var(--shadow-sm);
-  transition: transform .15s ease, box-shadow .15s ease;
+  transition: transform .25s cubic-bezier(.22,.61,.36,1), box-shadow .25s cubic-bezier(.22,.61,.36,1);
   overflow: hidden;
 }
 .product-card:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--ink); }
@@ -410,7 +407,7 @@ footer a:hover { text-decoration: underline; }
   font-weight: 700;
   cursor: pointer;
   box-shadow: 2px 2px 0 var(--ink);
-  transition: all .12s ease;
+  transition: all .18s cubic-bezier(.22,.61,.36,1);
 }
 .small-btn:hover { background: var(--yellow); transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); }
 .small-btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }
@@ -449,7 +446,6 @@ footer a:hover { text-decoration: underline; }
   padding: 2px 14px;
   font-size: 13px;
   margin: 4px 0 2px;
-  transform: rotate(-2deg);
 }
 .stock-badge.soldout { background: var(--ink); color: #fff; }
 .stock-badge.low { background: var(--pink); color: var(--ink); }
