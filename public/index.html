@@ -323,6 +323,17 @@ fetch("/api/ranking")
   })
   .catch(() => {});
 
+const urlParams = new URLSearchParams(window.location.search);
+if (urlParams.get("q")) {
+  keyword = urlParams.get("q");
+  document.getElementById("search-input").value = keyword;
+}
+if (urlParams.get("floor")) currentFloor = urlParams.get("floor");
+if (urlParams.get("price")) {
+  priceRange = urlParams.get("price");
+  document.getElementById("price-select").value = priceRange;
+}
+
 fetch("/api/shops")
   .then(r => r.json())
   .then(data => {
@@ -334,13 +345,21 @@ fetch("/api/shops")
       o.textContent = g;
       sel.appendChild(o);
     });
+    if (urlParams.get("genre")) {
+      genre = urlParams.get("genre");
+      sel.value = genre;
+    }
     renderFloorBar();
     renderShops();
     renderNewArrivals();
+    if (urlParams.get("focus") === "search") {
+      document.getElementById("search-input").focus();
+    }
   })
   .catch(() => { document.getElementById("load-msg").textContent = "お店の読み込みに失敗しました。"; });
 </script>
 <script src="auth.js"></script>
+<script src="sidebar.js"></script>
 <script src="ticker.js"></script>
 </body>
 </html>
