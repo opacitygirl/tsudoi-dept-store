@@ -52,6 +52,20 @@
     <label>商品写真（任意）</label>
     <div id="product-photo"></div>
     <p class="hint">※ 承認後、商品は追加できます。発送・返品・お客様対応は各お店の責任で行います。</p>
+    <div style="background:#fff3d6;border:2px dashed #e63b2e;border-radius:12px;padding:14px 18px;margin:16px 0;font-size:14px;line-height:1.9">
+      <strong>申込前にご確認ください</strong>
+      <ul style="margin:8px 0;padding-left:22px">
+        <li>食品の出店は現在受け付けていません</li>
+        <li>中古品・コレクションは、状態を正確に書けば出品できます</li>
+        <li>占い・デジタルデータなどの無形の商品も出品できます（提供方法を明記）</li>
+        <li>法令違反・権利侵害・公序良俗に反する商品は出品できません</li>
+      </ul>
+      詳しくは<a href="rules.html" target="_blank">審査基準・出店ルール</a>をご覧ください。
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;font-weight:700">
+      <input name="agreed" type="checkbox" required style="width:auto">
+      <span><a href="rules.html" target="_blank">審査基準・出店ルール</a>に同意します *</span>
+    </label>
     <div class="cta-row"><button class="btn" type="submit">申し込む</button></div>
     <p class="msg" id="form-msg"></p>
   </form>
@@ -76,6 +90,7 @@ document.getElementById("apply-form").addEventListener("submit", function (e) {
     floor: f.get("floor"),
     tagline: f.get("tagline"),
     message: f.get("message"),
+    agreed: f.get("agreed") === "on",
     product: {
       name: f.get("productName"),
       price: Number(f.get("productPrice")),
