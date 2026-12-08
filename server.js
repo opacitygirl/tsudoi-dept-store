@@ -289,7 +289,7 @@ app.post("/webhook/stripe", express.raw({ type: "application/json" }), async (re
     ? items.map((i) => `・${i.name} × ${i.qty}（¥${Number(i.price * i.qty).toLocaleString("ja-JP")}）`).join("\n")
     : "・" + order.summary;
   const body =
-    `つどい百貨店で注文が入りました。\n\nお店: ${order.shopName}\n注文日時: ${new Date(order.createdAt).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo" })}\n\n【商品】\n${itemLines}\n合計: ¥${Number(order.total).toLocaleString("ja-JP")}\n\n【購入者】\n名前: ${order.buyerName}\nメール: ${order.email}\n電話: ${order.phone}\n\n【配送先】\n${order.address || "（住所の取得ができませんでした。Stripeの管理画面でご確認ください）"}\n\n発送の手配をお願いします。注文一覧は管理画面でも確認できます。\n\nつどい百貨店`;
+    `つどい百貨店で注文が入りました。\n\nお店: ${order.shopName}\n注文日時: ${new Date(order.createdAt).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo" })}\n\n【商品】\n${itemLines}\n合計: ¥${Number(order.total).toLocaleString("ja-JP")}\n\n【購入者】\n名前: ${order.buyerName}\nメール: ${order.email}\n電話: ${order.phone}\n\n【配送先】\n${order.address || "（住所の取得ができませんでした。Stripeの管理画面でご確認ください）"}\n\n発送の手配をお願いします。発送したら、店主用編集ページ（または管理画面）の注文一覧から「発送済みにする」を押してください。購入者へ発送連絡メールが自動で届きます。\n\nつどい百貨店`;
   const subject = `【つどい百貨店】注文が入りました｜${order.shopName}`;
   await sendMail(NOTIFY_EMAIL, subject, body);
   const shops = readJson(SHOPS_FILE, []);
@@ -351,6 +351,51 @@ app.get("/api/admin/applications", requireAdmin, (req, res) => {
 
 app.get("/api/admin/orders", requireAdmin, (req, res) => {
   res.json(readJson(ORDERS_FILE, []));
+});
+
+// 注文を発送済みにして、購入者へ発送連絡メールを送る（店主・管理者の両方から使う）
+async function shipOrder(order, shippedBy, trackingNumber) {
+  if (order.shippedAt) return { error: "この注文はすでに発送済みです", status: 409 };
+  order.shippedAt = new Date().toISOString();
+  order.shippedBy = shippedBy;
+  order.trackingNumber = String(trackingNumber || "").trim().slice(0, 60);
+  const orders = readJson(ORDERS_FILE, []);
+  const idx = orders.findIndex((o) => o.id === order.id);
+  if (idx >= 0) orders[idx] = order;
+  writeJson(ORDERS_FILE, orders);
+  console.log("[order] 発送済みにしました: " + order.shopName + " / " + order.summary + "（" + shippedBy + "）");
+
+  const itemLines = (order.items && order.items.length)
+    ? order.items.map((i) => `・${i.name} × ${i.qty}`).join("\n")
+    : "・" + (order.summary || "");
+  const trackingLine = order.trackingNumber ? `\n伝票番号（追跡番号）: ${order.trackingNumber}\n` : "";
+  if (order.email) {
+    await sendMail(order.email,
+      `【つどい百貨店】商品を発送しました｜${order.shopName}`,
+      `${order.buyerName || "お客様"} 様\n\nつどい百貨店の「${order.shopName}」でご注文いただいた商品を発送しました。\n\n【商品】\n${itemLines}\n合計: ¥${Number(order.total).toLocaleString("ja-JP")}\n\n【配送先】\n${order.address || ""}\n${trackingLine}\n到着まで今しばらくお待ちください。\n\nつどい百貨店`);
+  }
+  // もう一方（店主が発送したら運営へ、運営が発送したら店主へ）にも知らせる
+  const infoSubject = `【つどい百貨店】発送済みにしました｜${order.shopName}`;
+  const infoBody = `「${order.shopName}」の注文を発送済みにしました。\n\n商品: ${order.summary || itemLines}\n購入者: ${order.buyerName || ""}（${order.email || ""}）\n配送先: ${order.address || ""}\n${trackingLine}\n購入者へ発送連絡メールを送信済みです。\n\nつどい百貨店`;
+  if (shippedBy === "tenant") {
+    await sendMail(NOTIFY_EMAIL, infoSubject, infoBody);
+  } else {
+    const shops = readJson(SHOPS_FILE, []);
+    const shop = shops.find((s) => s.slug === order.shopSlug);
+    if (shop && shop.contactEmail && shop.contactEmail !== NOTIFY_EMAIL) {
+      await sendMail(shop.contactEmail, infoSubject, infoBody);
+    }
+  }
+  return { ok: true, shippedAt: order.shippedAt };
+}
+
+app.post("/api/admin/orders/:orderId/ship", requireAdmin, async (req, res) => {
+  const orders = readJson(ORDERS_FILE, []);
+  const order = orders.find((o) => o.id === req.params.orderId);
+  if (!order) return res.status(404).json({ error: "注文が見つかりません" });
+  const result = await shipOrder(order, "admin", req.body && req.body.trackingNumber);
+  if (!result.ok) return res.status(result.status).json({ error: result.error });
+  res.json(result);
 });
 
 function approveApplication(id) {
@@ -521,6 +566,22 @@ app.put("/api/tenant/:slug", requireTenant, (req, res) => {
   if (profileImage !== undefined) req.tenantShop.profileImage = cleanImage(profileImage);
   writeJson(SHOPS_FILE, req.allShops);
   res.json({ ok: true });
+});
+
+// テナント用：自分のお店の注文一覧
+app.get("/api/tenant/:slug/orders", requireTenant, (req, res) => {
+  const orders = readJson(ORDERS_FILE, []);
+  res.json(orders.filter((o) => o.shopSlug === req.params.slug));
+});
+
+// テナント用：自分の注文を発送済みにする（購入者へ発送連絡メールが届く）
+app.post("/api/tenant/:slug/orders/:orderId/ship", requireTenant, async (req, res) => {
+  const orders = readJson(ORDERS_FILE, []);
+  const order = orders.find((o) => o.id === req.params.orderId && o.shopSlug === req.params.slug);
+  if (!order) return res.status(404).json({ error: "注文が見つかりません" });
+  const result = await shipOrder(order, "tenant", req.body && req.body.trackingNumber);
+  if (!result.ok) return res.status(result.status).json({ error: result.error });
+  res.json(result);
 });
 
 // テナント自身による閉店（撤退）：自分のお店を削除する。注文履歴は百貨店側に残る。
