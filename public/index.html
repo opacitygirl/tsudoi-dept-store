@@ -53,6 +53,16 @@
   <div class="event-grid" id="event-grid"></div>
   <p class="msg" id="event-msg"></p>
 
+  <div id="new-section" style="display:none">
+    <h2 class="section-title">新しく並んだもの</h2>
+    <div class="product-grid" id="new-grid"></div>
+  </div>
+
+  <div id="ranking-section" style="display:none">
+    <h2 class="section-title">人気ランキング</h2>
+    <div class="product-grid" id="ranking-grid"></div>
+  </div>
+
   <h2 class="section-title" id="shops">フロアガイド</h2>
   <div class="search-bar">
     <input id="search-input" type="search" placeholder="お店・商品を検索（例：ステッカー、レコード）">
@@ -225,6 +235,53 @@ document.getElementById("genre-select").addEventListener("change", function () {
   renderShops();
 });
 
+function productMiniCard(shopSlug, shopName, p, badge) {
+  const card = document.createElement("a");
+  card.className = "product-card";
+  card.href = "shop.html?slug=" + encodeURIComponent(shopSlug);
+  card.style.textDecoration = "none";
+  card.style.color = "inherit";
+  const thumb = p.image
+    ? '<div class="thumb"><img src="' + esc(p.image) + '" alt="" onerror="this.parentNode.textContent=\'🛍️\'"></div>'
+    : '<div class="thumb">🛍️</div>';
+  const soldOut = typeof p.stock === "number" && p.stock <= 0;
+  card.innerHTML = thumb +
+    (badge ? '<span class="stock-badge low">' + esc(badge) + "</span>" : "") +
+    "<h3>" + esc(p.name) + '</h3><p class="desc">' + esc(shopName) + "</p>" +
+    (soldOut ? '<span class="stock-badge soldout">売り切れ</span>' : "") +
+    '<p class="price">¥' + Number(p.price).toLocaleString("ja-JP") + "</p>";
+  return card;
+}
+
+function renderNewArrivals() {
+  const items = [];
+  shops.forEach(function (shop) {
+    (shop.products || []).forEach(function (p) {
+      if (p.createdAt) items.push({ shop, p });
+    });
+  });
+  items.sort((a, b) => String(b.p.createdAt).localeCompare(String(a.p.createdAt)));
+  if (!items.length) return;
+  const grid = document.getElementById("new-grid");
+  grid.innerHTML = "";
+  items.slice(0, 8).forEach(function (it) {
+    grid.appendChild(productMiniCard(it.shop.slug, it.shop.name, it.p, "新着"));
+  });
+  document.getElementById("new-section").style.display = "block";
+}
+
+fetch("/api/ranking")
+  .then(r => r.json())
+  .then(data => {
+    if (!Array.isArray(data) || !data.length) return;
+    const grid = document.getElementById("ranking-grid");
+    data.forEach(function (r, i) {
+      grid.appendChild(productMiniCard(r.shopSlug, r.shopName, r.product, (i + 1) + "位"));
+    });
+    document.getElementById("ranking-section").style.display = "block";
+  })
+  .catch(() => {});
+
 fetch("/api/shops")
   .then(r => r.json())
   .then(data => {
@@ -238,6 +295,7 @@ fetch("/api/shops")
     });
     renderFloorBar();
     renderShops();
+    renderNewArrivals();
   })
   .catch(() => { document.getElementById("load-msg").textContent = "お店の読み込みに失敗しました。"; });
 </script>

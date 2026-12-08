@@ -49,6 +49,12 @@
       <input id="s-seller" maxlength="60" placeholder="例：山田花子（空欄の場合は店主名を表示）">
       <label>公開連絡先メール（任意・お店ページに公開されます）</label>
       <input id="s-public-email" type="email" maxlength="120" placeholder="空欄の場合は運営メール経由になります">
+      <label>X（旧Twitter）のURL（任意）</label>
+      <input id="s-sns-x" type="url" maxlength="300" placeholder="https://x.com/...">
+      <label>InstagramのURL（任意）</label>
+      <input id="s-sns-instagram" type="url" maxlength="300" placeholder="https://www.instagram.com/...">
+      <label>ウェブサイトのURL（任意）</label>
+      <input id="s-sns-website" type="url" maxlength="300" placeholder="https://...">
       <label>お店の色（トップのバナーとお店ページの見出しの色になります）</label>
       <div id="s-swatches" style="display:flex;flex-wrap:wrap;gap:8px;margin:6px 0"></div>
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
@@ -307,6 +313,10 @@ function render() {
   document.getElementById("s-message").value = shopData.message || "";
   document.getElementById("s-seller").value = shopData.sellerName || "";
   document.getElementById("s-public-email").value = shopData.publicEmail || "";
+  const sns = shopData.sns || {};
+  document.getElementById("s-sns-x").value = sns.x || "";
+  document.getElementById("s-sns-instagram").value = sns.instagram || "";
+  document.getElementById("s-sns-website").value = sns.website || "";
 
   const sw = document.getElementById("s-swatches");
   sw.innerHTML = "";
@@ -380,6 +390,11 @@ document.getElementById("shop-form").addEventListener("submit", function (e) {
       message: document.getElementById("s-message").value,
       sellerName: document.getElementById("s-seller").value,
       publicEmail: document.getElementById("s-public-email").value,
+      sns: {
+        x: document.getElementById("s-sns-x").value,
+        instagram: document.getElementById("s-sns-instagram").value,
+        website: document.getElementById("s-sns-website").value
+      },
       color: document.getElementById("s-color").value,
       headerImage: shopHeaderPhoto ? shopHeaderPhoto.getValue() : "",
       profileImage: shopProfilePhoto ? shopProfilePhoto.getValue() : ""

@@ -28,6 +28,7 @@
 <main>
   <div id="paid-area"></div>
   <div class="owner-msg" id="owner-msg" style="display:none"></div>
+  <p id="shop-sns" style="display:none;text-align:center;font-weight:800;margin:14px 0"></p>
   <h2 class="section-title">商品棚</h2>
   <div class="product-grid" id="product-grid"></div>
 
@@ -157,6 +158,16 @@ fetch("/api/shops/" + slug)
       "販売事業者：" + esc(shop.sellerName || shop.owner) + "<br>" +
       "連絡先：" + (shop.publicEmail ? esc(shop.publicEmail) : "運営メール ykcstk+tsudoi@gmail.com 経由でお店へおつなぎします") + "<br>" +
       "所在地・電話番号：請求があれば遅滞なく開示します";
+    const sns = shop.sns || {};
+    const snsLinks = [];
+    if (sns.x) snsLinks.push('<a href="' + esc(sns.x) + '" target="_blank" rel="noopener">X</a>');
+    if (sns.instagram) snsLinks.push('<a href="' + esc(sns.instagram) + '" target="_blank" rel="noopener">Instagram</a>');
+    if (sns.website) snsLinks.push('<a href="' + esc(sns.website) + '" target="_blank" rel="noopener">ウェブサイト</a>');
+    if (snsLinks.length) {
+      const snsEl = document.getElementById("shop-sns");
+      snsEl.style.display = "block";
+      snsEl.innerHTML = snsLinks.join("　｜　");
+    }
     document.getElementById("shop-name").textContent = shop.name;
     document.getElementById("shop-tagline").textContent = shop.tagline + "（店主：" + shop.owner + "）";
     if (shop.message) {
