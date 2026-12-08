@@ -68,20 +68,6 @@
 
   <!-- ログイン後 -->
   <div id="member-area" style="display:none">
-    <form class="form-card" id="profile-form">
-      <h3 style="margin-top:0">会員情報</h3>
-      <label>お名前</label>
-      <input id="prof-name" required maxlength="60">
-      <label>メールアドレス（変更不可）</label>
-      <input id="prof-email" type="email" disabled>
-      <label>住所</label>
-      <input id="prof-address" maxlength="200">
-      <label>電話番号</label>
-      <input id="prof-phone" type="tel" maxlength="30">
-      <div class="cta-row"><button class="btn" type="submit">保存する</button></div>
-      <p class="msg" id="prof-msg"></p>
-    </form>
-
     <h2 class="section-title">お気に入りの商品</h2>
     <div class="product-grid" id="fav-products"></div>
     <p class="msg" id="fav-products-msg"></p>
@@ -93,6 +79,20 @@
     <h2 class="section-title">注文履歴</h2>
     <div id="order-list"></div>
     <p class="msg" id="order-msg"></p>
+
+    <h2 class="section-title">会員情報</h2>
+    <form class="form-card" id="profile-form">
+      <label>お名前</label>
+      <input id="prof-name" required maxlength="60">
+      <label>メールアドレス（変更不可）</label>
+      <input id="prof-email" type="email" disabled>
+      <label>住所</label>
+      <input id="prof-address" maxlength="200">
+      <label>電話番号</label>
+      <input id="prof-phone" type="tel" maxlength="30">
+      <div class="cta-row"><button class="btn" type="submit">保存する</button></div>
+      <p class="msg" id="prof-msg"></p>
+    </form>
 
     <div class="cta-row" style="margin-top:32px">
       <button class="btn ghost" id="logout-btn" style="background:#fff;color:var(--ink)">ログアウト</button>
