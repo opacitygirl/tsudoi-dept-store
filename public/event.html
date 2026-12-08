@@ -98,7 +98,9 @@ fetch("/api/events/" + encodeURIComponent(eventId || ""))
         : '<div class="thumb">🛍️</div>';
       card.innerHTML = thumb +
         '<div class="shop-badge" style="background:' + esc(item.shopColor) + '">' + esc(item.floor) + " ｜ " + esc(item.shopName) + "</div>" +
-        "<h3>" + esc(p.name) + '</h3><p class="desc">' + esc(p.description || "") + '</p><p class="price">' + fmt(p.price) + "</p>";
+        "<h3>" + esc(p.name) + '</h3><p class="desc">' + esc(p.description || "") + "</p>" +
+        (typeof p.stock === "number" && p.stock <= 0 ? '<span class="stock-badge soldout">売り切れ</span>' : "") +
+        '<p class="price">' + fmt(p.price) + "</p>";
       const btn = document.createElement("a");
       btn.className = "btn";
       btn.href = "shop.html?slug=" + encodeURIComponent(item.shopSlug);

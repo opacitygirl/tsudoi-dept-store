@@ -133,10 +133,15 @@ fetch("/api/shops/" + slug)
       const thumb = p.image
         ? '<div class="thumb"><img src="' + esc(p.image) + '" alt="" onerror="this.parentNode.textContent=\'🛍️\'"></div>'
         : '<div class="thumb">🛍️</div>';
-      card.innerHTML = thumb + '<h3>' + esc(p.name) + '</h3><p class="desc">' + esc(p.description || "") + '</p><p class="price">' + fmt(p.price) + '</p>';
+      const soldOut = typeof p.stock === "number" && p.stock <= 0;
+      const stockBadge = soldOut
+        ? '<span class="stock-badge soldout">売り切れ</span>'
+        : (typeof p.stock === "number" && p.stock <= 3 ? '<span class="stock-badge low">残り' + p.stock + '点</span>' : "");
+      card.innerHTML = thumb + '<h3>' + esc(p.name) + '</h3><p class="desc">' + esc(p.description || "") + '</p>' + stockBadge + '<p class="price">' + fmt(p.price) + '</p>';
       const btn = document.createElement("button");
       btn.className = "btn";
-      btn.textContent = "カートに入れる";
+      btn.textContent = soldOut ? "売り切れ" : "カートに入れる";
+      btn.disabled = soldOut;
       btn.addEventListener("click", function () { addToCart(p); });
       card.appendChild(btn);
       grid.appendChild(card);

@@ -439,3 +439,18 @@ footer a:hover { text-decoration: underline; }
 .ticker-inner { display: inline-block; animation: ticker-scroll 24s linear infinite; }
 @keyframes ticker-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .ticker-inner { animation: none; } }
+
+/* 在庫表示 */
+.stock-badge {
+  display: inline-block;
+  font-family: "Yusei Magic", "M PLUS Rounded 1c", sans-serif;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 2px 14px;
+  font-size: 13px;
+  margin: 4px 0 2px;
+  transform: rotate(-2deg);
+}
+.stock-badge.soldout { background: var(--ink); color: #fff; }
+.stock-badge.low { background: var(--pink); color: var(--ink); }
+.btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }

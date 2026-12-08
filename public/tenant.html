@@ -75,6 +75,8 @@
       <input id="a-price" type="number" required min="1" max="10000000" step="1">
       <label>説明</label>
       <textarea id="a-desc" rows="2" maxlength="500"></textarea>
+      <label>在庫数（任意・空欄なら無制限、0で売り切れ表示）</label>
+      <input id="a-stock" type="number" min="0" max="100000" step="1" placeholder="例：5">
       <label>商品写真（任意）</label>
       <div id="a-photo"></div>
       <div class="cta-row"><button class="btn" type="submit">商品を追加</button></div>
@@ -152,6 +154,7 @@ function productCard(p) {
   const nameInput = field("商品名", p.name, "text", 60);
   const priceInput = field("価格（円）", p.price, "number");
   const descInput = field("説明", p.description, "textarea", 500);
+  const stockInput = field("在庫数（空欄なら無制限、0で売り切れ）", (p.stock === null || p.stock === undefined) ? "" : String(p.stock), "number");
 
   const photoLabel = document.createElement("label");
   photoLabel.textContent = "商品写真（任意）";
@@ -169,7 +172,7 @@ function productCard(p) {
   save.addEventListener("click", function () {
     fetch("/api/tenant/" + encodeURIComponent(slug) + "/products/" + p.id, {
       method: "PUT", headers: headers(),
-      body: JSON.stringify({ name: nameInput.value, price: Number(priceInput.value), description: descInput.value, image: photo.getValue() })
+      body: JSON.stringify({ name: nameInput.value, price: Number(priceInput.value), description: descInput.value, image: photo.getValue(), stock: stockInput.value })
     }).then(r => r.json()).then(d => {
       msg.className = "msg " + (d.ok ? "ok" : "error");
       msg.textContent = d.ok ? "保存しました。お店ページに反映されています。" : (d.error || "失敗しました");
@@ -418,6 +421,7 @@ document.getElementById("add-form").addEventListener("submit", function (e) {
     body: JSON.stringify({
       name: document.getElementById("a-name").value,
       price: Number(document.getElementById("a-price").value),
+      stock: document.getElementById("a-stock").value,
       description: document.getElementById("a-desc").value,
       image: addPhoto.getValue()
     })

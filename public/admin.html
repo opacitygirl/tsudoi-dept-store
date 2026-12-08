@@ -68,6 +68,8 @@
     <input id="p-price" type="number" required min="100" max="1000000" step="10">
     <label>説明</label>
     <textarea id="p-desc" rows="2" maxlength="200"></textarea>
+    <label>在庫数（任意・空欄なら無制限）</label>
+    <input id="p-stock" type="number" min="0" max="100000" step="1">
     <label>商品写真（任意）</label>
     <div id="p-photo"></div>
     <div class="cta-row"><button class="btn" type="submit">商品を追加</button></div>
@@ -393,6 +395,7 @@ document.getElementById("product-form").addEventListener("submit", function (e) 
       name: document.getElementById("p-name").value,
       price: Number(document.getElementById("p-price").value),
       description: document.getElementById("p-desc").value,
+      stock: document.getElementById("p-stock").value,
       image: adminPhoto.getValue()
     })
   })
