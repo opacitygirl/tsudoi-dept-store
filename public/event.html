@@ -6,7 +6,7 @@
 <title>催事｜つどい百貨店</title>
 <meta name="description" content="つどい百貨店の催事。テーマごとに、各お店から商品をピックアップしてお届けします。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Noto+Serif+JP:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@400;500;700;800&family=M+PLUS+Rounded+1c:wght@700;800&family=Yusei+Magic&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -18,6 +18,8 @@
     <a href="apply.html">出店申込</a>
   </nav>
 </header>
+<div class="ticker"><span class="ticker-inner" id="ticker-inner"></span></div>
+
 
 <div id="event-hero" class="shop-hero" style="background:#7f1d2e">
   <p class="eyebrow" style="color:#e8cf7a;letter-spacing:6px;font-size:12px;margin:0 0 10px">TSUDOI EVENT</p>
@@ -121,5 +123,6 @@ fetch("/api/events")
   })
   .catch(() => {});
 </script>
+<script src="ticker.js"></script>
 </body>
 </html>

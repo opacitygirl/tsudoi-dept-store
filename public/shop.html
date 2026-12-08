@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>お店ページ｜つどい百貨店</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Noto+Serif+JP:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@400;500;700;800&family=M+PLUS+Rounded+1c:wght@700;800&family=Yusei+Magic&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -16,6 +16,8 @@
     <a href="apply.html">出店申込</a>
   </nav>
 </header>
+<div class="ticker"><span class="ticker-inner" id="ticker-inner"></span></div>
+
 
 <div id="shop-hero" class="shop-hero" style="background:#1d2a4a">
   <img id="shop-avatar" alt="" style="display:none;width:84px;height:84px;border-radius:50%;object-fit:cover;border:3px solid rgba(255,255,255,.85);box-shadow:0 4px 14px rgba(0,0,0,.35);margin-bottom:10px">
@@ -164,5 +166,6 @@ document.getElementById("checkout-btn").addEventListener("click", function () {
     });
 });
 </script>
+<script src="ticker.js"></script>
 </body>
 </html>

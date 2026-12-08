@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>出店申込｜つどい百貨店</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Noto+Serif+JP:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@400;500;700;800&family=M+PLUS+Rounded+1c:wght@700;800&family=Yusei+Magic&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -13,6 +13,8 @@
   <a class="logo" href="index.html">つどい百貨店</a>
   <nav><a href="index.html#shops">フロアガイド</a></nav>
 </header>
+<div class="ticker"><span class="ticker-inner" id="ticker-inner"></span></div>
+
 
 <main>
   <h2 class="section-title">出店申込</h2>
@@ -101,5 +103,6 @@ document.getElementById("apply-form").addEventListener("submit", function (e) {
     .catch(() => { msg.className = "msg error"; msg.textContent = "サーバーに接続できませんでした。"; });
 });
 </script>
+<script src="ticker.js"></script>
 </body>
 </html>
