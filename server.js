@@ -22,6 +22,7 @@ const DATA_DIR = path.join(__dirname, "data");
 const SHOPS_FILE = path.join(DATA_DIR, "shops.json");
 const APPS_FILE = path.join(DATA_DIR, "applications.json");
 const ORDERS_FILE = path.join(DATA_DIR, "orders.json");
+const EVENTS_FILE = path.join(DATA_DIR, "events.json");
 
 // ---- データ保存 ----
 // DATABASE_URL がある場合：起動時にDBから読み込んでメモリに持ち、変更のたびにDBへ書き戻す。
@@ -29,7 +30,7 @@ const ORDERS_FILE = path.join(DATA_DIR, "orders.json");
 let USE_DB = Boolean(process.env.DATABASE_URL);
 let pool = null;
 const memCache = {};
-const KEY_OF_FILE = { [SHOPS_FILE]: "shops", [APPS_FILE]: "applications", [ORDERS_FILE]: "orders" };
+const KEY_OF_FILE = { [SHOPS_FILE]: "shops", [APPS_FILE]: "applications", [ORDERS_FILE]: "orders", [EVENTS_FILE]: "events" };
 
 function readJson(file, fallback) {
   if (USE_DB) return memCache[file] !== undefined ? memCache[file] : fallback;
@@ -71,7 +72,7 @@ async function initData() {
     // テーブルが既にある等で作成が不要な場合は、続く読み込みで成否を判定する
     console.error("[db] テーブル作成で警告: " + e.message);
   }
-  for (const file of [SHOPS_FILE, APPS_FILE, ORDERS_FILE]) {
+  for (const file of [SHOPS_FILE, APPS_FILE, ORDERS_FILE, EVENTS_FILE]) {
     const key = KEY_OF_FILE[file];
     const r = await pool.query("SELECT value FROM tsudoi_store WHERE key = $1", [key]);
     if (r.rows.length) {
@@ -619,6 +620,91 @@ app.delete("/api/tenant/:slug/products/:id", requireTenant, (req, res) => {
     return res.status(404).json({ error: "商品が見つかりません" });
   }
   writeJson(SHOPS_FILE, req.allShops);
+  res.json({ ok: true });
+});
+
+// ---- 催事（テーマ特集）：運営がテーマを決めて全店舗から商品をピックアップする ----
+function cleanEventInput(body) {
+  const { title, intro, color, image, items, published } = body || {};
+  if (!title || !String(title).trim()) return { error: "催事のタイトルが必要です" };
+  const cleanItems = (Array.isArray(items) ? items : [])
+    .filter((i) => i && typeof i.shopSlug === "string" && Number.isFinite(Number(i.productId)))
+    .slice(0, 60)
+    .map((i) => ({ shopSlug: i.shopSlug, productId: Number(i.productId) }));
+  return {
+    title: String(title).trim().slice(0, 60),
+    intro: String(intro || "").slice(0, 1000),
+    color: /^#[0-9a-fA-F]{6}$/.test(String(color || "")) ? String(color).toLowerCase() : "#7f1d2e",
+    image: cleanImage(image),
+    items: cleanItems,
+    published: Boolean(published)
+  };
+}
+
+// 催事の商品を、現在のお店・商品データと結びつけて返す（消えた商品は除く）
+function resolveEvent(ev, shops) {
+  const items = [];
+  for (const ref of ev.items || []) {
+    const shop = shops.find((s) => s.slug === ref.shopSlug);
+    if (!shop) continue;
+    const product = (shop.products || []).find((p) => p.id === ref.productId);
+    if (!product) continue;
+    items.push({
+      shopSlug: shop.slug, shopName: shop.name, shopColor: shop.color || "#1d2a4a", floor: shop.floor,
+      product: { id: product.id, name: product.name, price: product.price, description: product.description || "", image: product.image || "" }
+    });
+  }
+  return {
+    id: ev.id, title: ev.title, intro: ev.intro || "", color: ev.color || "#7f1d2e",
+    image: ev.image || "", published: Boolean(ev.published), createdAt: ev.createdAt, items
+  };
+}
+
+app.get("/api/events", (req, res) => {
+  const shops = readJson(SHOPS_FILE, []);
+  const events = readJson(EVENTS_FILE, []);
+  res.json(events.filter((e) => e.published).map((e) => resolveEvent(e, shops)).reverse());
+});
+
+app.get("/api/events/:id", (req, res) => {
+  const shops = readJson(SHOPS_FILE, []);
+  const ev = readJson(EVENTS_FILE, []).find((e) => e.id === req.params.id && e.published);
+  if (!ev) return res.status(404).json({ error: "催事が見つかりません" });
+  res.json(resolveEvent(ev, shops));
+});
+
+app.get("/api/admin/events", requireAdmin, (req, res) => {
+  const shops = readJson(SHOPS_FILE, []);
+  res.json(readJson(EVENTS_FILE, []).map((e) => resolveEvent(e, shops)).reverse());
+});
+
+app.post("/api/admin/events", requireAdmin, (req, res) => {
+  const cleaned = cleanEventInput(req.body);
+  if (cleaned.error) return res.status(400).json({ error: cleaned.error });
+  const events = readJson(EVENTS_FILE, []);
+  const ev = { id: "evt-" + Date.now().toString(36), createdAt: new Date().toISOString(), ...cleaned };
+  events.push(ev);
+  writeJson(EVENTS_FILE, events);
+  res.status(201).json({ ok: true, id: ev.id });
+});
+
+app.put("/api/admin/events/:id", requireAdmin, (req, res) => {
+  const cleaned = cleanEventInput(req.body);
+  if (cleaned.error) return res.status(400).json({ error: cleaned.error });
+  const events = readJson(EVENTS_FILE, []);
+  const ev = events.find((e) => e.id === req.params.id);
+  if (!ev) return res.status(404).json({ error: "催事が見つかりません" });
+  Object.assign(ev, cleaned);
+  writeJson(EVENTS_FILE, events);
+  res.json({ ok: true });
+});
+
+app.delete("/api/admin/events/:id", requireAdmin, (req, res) => {
+  const events = readJson(EVENTS_FILE, []);
+  if (!events.some((e) => e.id === req.params.id)) {
+    return res.status(404).json({ error: "催事が見つかりません" });
+  }
+  writeJson(EVENTS_FILE, events.filter((e) => e.id !== req.params.id));
   res.json({ ok: true });
 });
 
