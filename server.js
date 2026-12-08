@@ -183,7 +183,8 @@ function requireAdmin(req, res, next) {
 }
 function publicShop(shop) {
   const { contactEmail, stripeAccountId, editKey, ...rest } = shop;
-  return { ...rest, stripeLinked: Boolean(stripeAccountId) };
+  // 特商法表示用：販売事業者名（未設定なら店主名）と公開連絡先（店主が公開を希望した場合のみ）
+  return { ...rest, sellerName: shop.sellerName || shop.owner || "", publicEmail: shop.publicEmail || "", stripeLinked: Boolean(stripeAccountId) };
 }
 
 // テナント（店主）用の編集キー。お店ごとに1つ発行し、公開APIには絶対に含めない。
@@ -319,7 +320,7 @@ app.get("/api/shops/:slug", (req, res) => {
 
 // ---- 出店申込 ----
 app.post("/api/applications", async (req, res) => {
-  const { shopName, ownerName, email, genre, floor, tagline, message, product, agreed } = req.body || {};
+  const { shopName, ownerName, email, genre, floor, tagline, message, product, agreed, sellerName } = req.body || {};
   if (!shopName || !ownerName || !email || !product || !product.name || !product.price) {
     return res.status(400).json({ error: "必須項目が不足しています（店名・お名前・メール・最初の商品）" });
   }
@@ -334,6 +335,7 @@ app.post("/api/applications", async (req, res) => {
     floor: floor || "1F",
     tagline: tagline || "",
     message: message || "",
+    sellerName: String(sellerName || "").trim().slice(0, 60),
     product: { name: product.name, price: Number(product.price), description: product.description || "", image: cleanImage(product.image) },
     agreedAt: new Date().toISOString(),
     status: "pending",
@@ -423,6 +425,8 @@ function approveApplication(id) {
     message: entry.message,
     color: "#1d2a4a",
     accent: "#c9a227",
+    sellerName: entry.sellerName || entry.ownerName,
+    publicEmail: "",
     contactEmail: entry.email,
     editKey: generateEditKey(),
     stripeAccountId: null,
@@ -551,6 +555,7 @@ app.get("/api/tenant/:slug", requireTenant, (req, res) => {
   res.json({
     slug: s.slug, name: s.name, owner: s.owner, genre: s.genre, floor: s.floor,
     tagline: s.tagline || "", message: s.message || "",
+    sellerName: s.sellerName || "", publicEmail: s.publicEmail || "",
     color: s.color || "#1d2a4a",
     headerImage: s.headerImage || "", profileImage: s.profileImage || "",
     products: s.products || []
@@ -558,9 +563,17 @@ app.get("/api/tenant/:slug", requireTenant, (req, res) => {
 });
 
 app.put("/api/tenant/:slug", requireTenant, (req, res) => {
-  const { tagline, message, color, headerImage, profileImage } = req.body || {};
+  const { tagline, message, color, headerImage, profileImage, sellerName, publicEmail } = req.body || {};
   if (tagline !== undefined) req.tenantShop.tagline = String(tagline).slice(0, 120);
   if (message !== undefined) req.tenantShop.message = String(message).slice(0, 1000);
+  if (sellerName !== undefined) req.tenantShop.sellerName = String(sellerName).trim().slice(0, 60);
+  if (publicEmail !== undefined) {
+    const em = String(publicEmail).trim().slice(0, 120);
+    if (em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) {
+      return res.status(400).json({ error: "公開連絡先メールの形式が正しくありません" });
+    }
+    req.tenantShop.publicEmail = em;
+  }
   if (color !== undefined) {
     if (!/^#[0-9a-fA-F]{6}$/.test(String(color))) {
       return res.status(400).json({ error: "色の形式が正しくありません" });
