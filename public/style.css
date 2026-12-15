@@ -1057,3 +1057,43 @@ footer { background: #222 !important; }
   .h-scroll .product-card { flex-basis: 150px; }
   .shop-grid { grid-template-columns: 1fr; gap: 24px; }
 }
+
+/* 商品詳細ページ */
+.breadcrumb { font-size: 12px; color: #888; margin: 0 0 20px; }
+.breadcrumb a { color: #555; text-decoration: none; }
+.breadcrumb a:hover { text-decoration: underline; }
+.breadcrumb span { margin: 0 6px; color: #bbb; }
+.product-detail {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 44px; align-items: start;
+}
+.product-detail-media { background: #f5f5f5; border-radius: 8px; overflow: hidden; }
+.product-detail-media img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+.product-detail-placeholder { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: 72px; }
+.product-shop { font-size: 13px; margin: 0 0 8px; }
+.product-shop a { color: #777; text-decoration: none; font-weight: 700; }
+.product-shop a:hover { text-decoration: underline; }
+.product-detail-info h1 { font-size: 26px; line-height: 1.45; margin: 0 0 14px; }
+.product-price { font-size: 24px; font-weight: 800; margin: 0 0 6px; }
+.product-stock { font-size: 13px; color: var(--teal); font-weight: 700; margin: 0 0 20px; }
+.product-stock.soldout { color: var(--red); }
+.product-desc { font-size: 14px; line-height: 1.95; color: #444; border-top: 1px solid var(--border); padding-top: 20px; }
+.product-buy { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 24px; }
+.product-buy .btn { padding: 13px 28px; font-size: 15px; }
+.product-buy .fav-heart { position: static; font-size: 26px; }
+.qty-label { font-size: 13px; font-weight: 700; margin-left: 6px; }
+.product-share { display: flex; align-items: center; gap: 10px; margin-top: 22px; font-size: 13px; color: #888; }
+.product-share a, .product-share button {
+  border: 1px solid var(--border); background: #fff; color: #444;
+  border-radius: 999px; padding: 5px 14px; text-decoration: none;
+  font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit;
+}
+.product-share a:hover, .product-share button:hover { background: #f5f5f5; }
+.product-notes { margin-top: 28px; border-top: 1px solid var(--border); padding-top: 18px; }
+.product-notes h3 { font-size: 14px; margin: 0 0 8px; }
+.product-notes p { font-size: 13px; color: #666; line-height: 1.85; margin: 4px 0; }
+.product-link { text-decoration: none; color: inherit; display: block; }
+@media (max-width: 760px) {
+  .product-detail { grid-template-columns: 1fr; gap: 24px; }
+  .product-detail-info h1 { font-size: 22px; }
+}

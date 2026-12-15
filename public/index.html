@@ -273,7 +273,7 @@ document.getElementById("sort-select").addEventListener("change", function () {
 function productMiniCard(shopSlug, shopName, p, badge) {
   const card = document.createElement("a");
   card.className = "product-card";
-  card.href = "shop.html?slug=" + encodeURIComponent(shopSlug);
+  card.href = "product.html?slug=" + encodeURIComponent(shopSlug) + "&id=" + encodeURIComponent(p.id);
   card.style.textDecoration = "none";
   card.style.color = "inherit";
   const thumb = p.image

@@ -213,7 +213,7 @@ function renderProducts(sortKey) {
       const stockBadge = soldOut
         ? '<span class="stock-badge soldout">売り切れ</span>'
         : (typeof p.stock === "number" && p.stock <= 3 ? '<span class="stock-badge low">残り' + p.stock + '点</span>' : "");
-      card.innerHTML = thumb + '<h3>' + esc(p.name) + '</h3><p class="desc">' + esc(p.description || "") + '</p>' + stockBadge + '<p class="price">' + fmt(p.price) + '</p>';
+      card.innerHTML = '<a class="product-link" href="product.html?slug=' + encodeURIComponent(slug) + '&id=' + encodeURIComponent(p.id) + '">' + thumb + '<h3>' + esc(p.name) + '</h3></a>' + '<p class="desc">' + esc(p.description || "") + '</p>' + stockBadge + '<p class="price">' + fmt(p.price) + '</p>';
       let selectedQty = 1;
       if (!soldOut) {
         const maxQty = typeof p.stock === "number" ? Math.min(p.stock, 10) : 10;

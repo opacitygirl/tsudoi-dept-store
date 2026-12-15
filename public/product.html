@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>商品詳細｜つどい百貨店</title>
+<meta name="description" content="つどい百貨店の商品詳細ページです。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@400;500;700;800&family=M+PLUS+Rounded+1c:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<header class="site-header">
+  <a class="logo" href="index.html"><span class="logo-symbol" aria-hidden="true"><i class="c-red"></i><i class="c-yellow"></i><i class="c-teal"></i></span>つどい百貨店</a>
+  <nav>
+    <a href="index.html#events">催事</a>
+    <a href="index.html#shops">フロアガイド</a>
+    <a href="sellers.html">出店する</a>
+  </nav>
+</header>
+<div class="ticker"><span class="ticker-inner" id="ticker-inner"></span></div>
+
+<main>
+  <p class="breadcrumb" id="breadcrumb"><a href="index.html">トップ</a></p>
+  <div class="product-detail" id="product-detail">
+    <p class="msg">読み込み中…</p>
+  </div>
+
+  <div id="related-area" style="display:none">
+    <h2 class="section-title">同じお店の商品</h2>
+    <div class="product-grid" id="related-grid"></div>
+  </div>
+</main>
+
+<footer>
+  つどい百貨店（プロトタイプ）<br>
+  <a href="index.html#events">催事</a><a href="index.html#shops">フロアガイド</a><a href="sellers.html">出店のご案内</a><a href="apply.html">出店申込</a><a href="guide.html">出店者ガイド</a><a href="rules.html">審査基準・出店ルール</a><a href="legal.html">特定商取引法に基づく表記</a><a href="privacy.html">プライバシーポリシー</a>
+</footer>
+
+<script>
+const params = new URLSearchParams(window.location.search);
+const slug = params.get("slug") || "";
+const productId = Number(params.get("id"));
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+function fmt(n) { return "¥" + Number(n).toLocaleString("ja-JP"); }
+
+fetch("/api/shops/" + encodeURIComponent(slug))
+  .then(r => { if (!r.ok) throw new Error(); return r.json(); })
+  .then(shop => {
+    const p = (shop.products || []).find(x => Number(x.id) === productId);
+    if (!p) throw new Error("notfound");
+    document.title = p.name + "｜" + shop.name + "｜つどい百貨店";
+    const descMeta = document.querySelector('meta[name="description"]');
+    if (descMeta) descMeta.setAttribute("content", (p.description || p.name).slice(0, 120));
+    document.getElementById("breadcrumb").innerHTML =
+      '<a href="index.html">トップ</a> <span>›</span> <a href="index.html#shops">' + esc(shop.floor) + '</a> <span>›</span> ' +
+      '<a href="shop.html?slug=' + encodeURIComponent(shop.slug) + '">' + esc(shop.name) + '</a> <span>›</span> ' + esc(p.name);
+
+    const soldOut = typeof p.stock === "number" && p.stock <= 0;
+    const stockText = soldOut ? "売り切れ"
+      : (typeof p.stock === "number" ? (p.stock <= 3 ? "残り" + p.stock + "点" : "在庫あり") : "在庫あり");
+    const maxQty = typeof p.stock === "number" ? Math.min(p.stock, 10) : 10;
+    const shareUrl = window.location.href;
+    const shareText = p.name + "｜" + shop.name + "｜つどい百貨店";
+
+    const box = document.getElementById("product-detail");
+    box.innerHTML =
+      '<div class="product-detail-media">' +
+        (p.image ? '<img src="' + esc(p.image) + '" alt="' + esc(p.name) + '">' : '<div class="product-detail-placeholder">🛍️</div>') +
+      '</div>' +
+      '<div class="product-detail-info">' +
+        '<p class="product-shop"><a href="shop.html?slug=' + encodeURIComponent(shop.slug) + '">' + esc(shop.floor) + ' ｜ ' + esc(shop.name) + '</a></p>' +
+        '<h1>' + esc(p.name) + '</h1>' +
+        '<p class="product-price">' + fmt(p.price) + '</p>' +
+        '<p class="product-stock' + (soldOut ? ' soldout' : '') + '">' + stockText + '</p>' +
+        '<div class="product-desc">' + esc(p.description || "商品説明は準備中です。").replace(/\n/g, "<br>") + '</div>' +
+        '<div class="product-buy">' +
+          (soldOut ? '<button class="btn" disabled>売り切れ</button>'
+            : '<div class="qty-control"><button type="button" id="qty-minus">−</button><span class="qty-num" id="qty-num">1</span><button type="button" id="qty-plus">＋</button><span class="qty-label">個数</span></div>' +
+              '<button class="btn" id="add-cart">カートに入れる</button>') +
+          '<span id="fav-slot"></span>' +
+        '</div>' +
+        '<p class="msg" id="cart-msg"></p>' +
+        '<div class="product-share">' +
+          '<span>シェア</span>' +
+          '<a target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText) + '&url=' + encodeURIComponent(shareUrl) + '">X</a>' +
+          '<a target="_blank" rel="noopener" href="https://social-plugins.line.me/lineit/share?url=' + encodeURIComponent(shareUrl) + '">LINE</a>' +
+          '<button type="button" id="copy-link">リンクをコピー</button>' +
+        '</div>' +
+        '<div class="product-notes">' +
+          '<h3>お買い物について</h3>' +
+          '<p>送料・発送目安は商品説明をご確認ください。原則として5〜7営業日以内に発送します。</p>' +
+          '<p>販売事業者：' + esc(shop.sellerName || shop.owner || shop.name) + '（<a href="legal.html">特定商取引法に基づく表記</a>）</p>' +
+          '<p>決済はStripe経由のカード決済です。カートと決済はお店ごとに分かれています。</p>' +
+        '</div>' +
+      '</div>';
+
+    document.getElementById("fav-slot").appendChild(window.tsudoiAuth.makeHeart("product", shop.slug, p.id));
+
+    let qty = 1;
+    if (!soldOut) {
+      const num = document.getElementById("qty-num");
+      const minus = document.getElementById("qty-minus");
+      const plus = document.getElementById("qty-plus");
+      function sync() { num.textContent = qty; minus.disabled = qty <= 1; plus.disabled = qty >= maxQty; }
+      minus.addEventListener("click", () => { if (qty > 1) qty--; sync(); });
+      plus.addEventListener("click", () => { if (qty < maxQty) qty++; sync(); });
+      sync();
+      document.getElementById("add-cart").addEventListener("click", () => {
+        const key = "cart-" + shop.slug;
+        let cart = [];
+        try { cart = JSON.parse(localStorage.getItem(key) || "[]"); } catch (e) { cart = []; }
+        const ex = cart.find(x => Number(x.id) === Number(p.id));
+        if (ex) ex.quantity = Math.min(maxQty, ex.quantity + qty);
+        else cart.push({ id: p.id, quantity: qty });
+        localStorage.setItem(key, JSON.stringify(cart));
+        const msg = document.getElementById("cart-msg");
+        msg.className = "msg ok";
+        msg.innerHTML = 'カートに入れました。<a href="shop.html?slug=' + encodeURIComponent(shop.slug) + '">お店ページで購入手続きへ →</a>';
+      });
+    }
+    document.getElementById("copy-link").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(shareUrl); document.getElementById("copy-link").textContent = "コピーしました"; }
+      catch (e) { prompt("このリンクをコピーしてください", shareUrl); }
+    });
+
+    const related = (shop.products || []).filter(x => Number(x.id) !== Number(p.id)).slice(0, 8);
+    if (related.length) {
+      document.getElementById("related-area").style.display = "block";
+      const grid = document.getElementById("related-grid");
+      related.forEach(function (rp) {
+        const card = document.createElement("a");
+        card.className = "product-card";
+        card.href = "product.html?slug=" + encodeURIComponent(shop.slug) + "&id=" + encodeURIComponent(rp.id);
+        card.style.textDecoration = "none"; card.style.color = "inherit";
+        card.innerHTML =
+          (rp.image ? '<div class="thumb"><img src="' + esc(rp.image) + '" alt=""></div>' : '<div class="thumb">🛍️</div>') +
+          "<h3>" + esc(rp.name) + '</h3><p class="desc">' + esc(shop.name) + '</p><p class="price">' + fmt(rp.price) + "</p>";
+        grid.appendChild(card);
+      });
+    }
+  })
+  .catch(() => {
+    document.getElementById("product-detail").innerHTML =
+      '<p class="msg error">商品が見つかりませんでした。</p><p><a href="index.html">← 百貨店トップに戻る</a></p>';
+  });
+</script>
+<script src="auth.js"></script>
+<script src="sidebar.js"></script>
+<script src="ticker.js"></script>
+</body>
+</html>
