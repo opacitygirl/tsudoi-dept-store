@@ -1313,3 +1313,18 @@ main > .section-head:first-of-type { border-top: none; padding-top: 0; margin-to
   .top-nav { grid-template-columns: repeat(2, 1fr); }
   .top-nav a { padding: 12px 14px; }
 }
+
+/* お店カードの高さと「お店に入る」を揃える */
+.shop-grid { align-items: stretch; }
+.shop-card { display: flex; flex-direction: column; height: 100%; box-sizing: border-box; }
+.shop-banner { min-height: 120px; flex: 0 0 auto; }
+.shop-meta { display: flex; flex-direction: column; flex: 1; }
+.shop-meta .tagline {
+  min-height: calc(14px * 1.6 * 2);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.shop-thumbs { min-height: 64px; }
+.shop-thumbs img { width: 64px; height: 64px; object-fit: cover; }
+.shop-meta .enter { margin-top: auto; padding-top: 14px; }
+.recruit-card .recruit-inner { height: 100%; box-sizing: border-box; display: flex; flex-direction: column; }
+.recruit-card .enter { margin-top: auto; }
