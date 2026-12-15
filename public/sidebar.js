@@ -32,6 +32,7 @@
   }
 
   // 左サイドバー（PC）
+  document.body.classList.add("has-sidebar");
   var sidebar = document.createElement("aside");
   sidebar.className = "sidebar";
   sidebar.innerHTML =

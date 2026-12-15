@@ -887,3 +887,46 @@ footer { background: var(--navy) !important; }
 .seller-banner h2 { font-size: 26px; color: var(--navy); margin: 0 0 8px; }
 .seller-banner p { color: #46536a; margin: 0; line-height: 1.9; max-width: 620px; }
 .sidebar-fee a { font-weight: 700; font-size: 13px; }
+
+/* v7修正（2026-12-15 本人指摘） */
+/* サイドバーがあるページだけ左余白を付ける（管理・編集ページの隙間解消） */
+@media (min-width: 1024px) {
+  body { padding-left: 0; }
+  body.has-sidebar { padding-left: 228px; }
+  body:not(.has-sidebar) .site-header .logo { display: inline-flex; }
+  body:not(.has-sidebar) .site-header nav a { display: inline-block; }
+}
+/* 単独ヒーロー（マイページ・ガイド等）は1カラム中央寄せ */
+.hero:not(:has(.hero-main)) {
+  grid-template-columns: 1fr;
+  text-align: center;
+  max-width: 860px;
+  justify-items: center;
+  padding: 44px 36px;
+}
+.hero:not(:has(.hero-main)) p { margin-left: auto; margin-right: auto; }
+.hero .ornament { color: var(--yellow); letter-spacing: 8px; }
+/* フォント統一（流れる帯だけ丸ゴシックのまま） */
+body, h1, h2, h3, h4, .logo, .btn, .floor-btn, .small-btn,
+.section-title, .hero h1, .fee-section h2, .sidebar-logo, .site-header .logo,
+.trust-item strong, .sidebar-fee strong, .event-badge, .stock-badge, .rank-badge {
+  font-family: "M PLUS 1p", "Hiragino Kaku Gothic ProN", sans-serif;
+}
+h1, h2, h3, .section-title, .hero h1 { font-weight: 800; }
+.ticker { font-family: "M PLUS Rounded 1c", "M PLUS 1p", sans-serif; }
+/* 新着・ランキングのバッジは赤 */
+.rank-badge {
+  display: inline-block; margin-top: 12px;
+  background: var(--red); color: #fff;
+  font-size: 12px; font-weight: 800; letter-spacing: 1px;
+  border-radius: 999px; padding: 3px 12px;
+}
+/* ガイドページの枠を公式寄りに統一 */
+.toc, .guide-section, details.faq {
+  border: 1px solid var(--border) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--shadow-sm) !important;
+  background: #fff !important;
+}
+.toc a { border-bottom: 1px solid var(--yellow) !important; }
+.guide-note { background: #f6f3ec !important; border: 1px solid var(--border) !important; border-radius: 8px !important; }

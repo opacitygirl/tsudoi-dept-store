@@ -294,7 +294,7 @@ function productMiniCard(shopSlug, shopName, p, badge) {
     : '<div class="thumb">🛍️</div>';
   const soldOut = typeof p.stock === "number" && p.stock <= 0;
   card.innerHTML = thumb +
-    (badge ? '<span class="stock-badge low">' + esc(badge) + "</span>" : "") +
+    (badge ? '<span class="rank-badge">' + esc(badge) + "</span>" : "") +
     "<h3>" + esc(p.name) + '</h3><p class="desc">' + esc(shopName) + "</p>" +
     (soldOut ? '<span class="stock-badge soldout">売り切れ</span>' : "") +
     '<p class="price">¥' + Number(p.price).toLocaleString("ja-JP") + "</p>";
