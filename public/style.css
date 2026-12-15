@@ -930,3 +930,17 @@ h1, h2, h3, .section-title, .hero h1 { font-weight: 800; }
 }
 .toc a { border-bottom: 1px solid var(--yellow) !important; }
 .guide-note { background: #f6f3ec !important; border: 1px solid var(--border) !important; border-radius: 8px !important; }
+
+/* 単独ページヒーローをコンパクトに（2026-12-15 本人指摘） */
+.hero:not(:has(.hero-main)) {
+  padding: 28px 24px 26px;
+  margin-top: 18px;
+  gap: 6px;
+}
+.hero:not(:has(.hero-main)) .eyebrow { margin: 0 0 10px; padding: 3px 14px; }
+.hero:not(:has(.hero-main)) h1 { font-size: clamp(28px, 4vw, 38px); margin: 0 0 4px; line-height: 1.35; }
+.hero:not(:has(.hero-main)) .ornament { margin: 2px 0 8px; font-size: 12px; }
+.hero:not(:has(.hero-main)) p { font-size: 14px; line-height: 1.8; margin: 0; }
+@media (max-width: 600px) {
+  .hero:not(:has(.hero-main)) { padding: 24px 18px 22px; margin-top: 14px; }
+}
