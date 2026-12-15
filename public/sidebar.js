@@ -57,7 +57,7 @@
     '<div class="sidebar-fee"><strong>出店のご案内</strong><p>作る人の小さな店を募集しています。初期費用・月額0円です。</p><a href="sellers.html">詳しく見る →</a></div>';
   document.body.appendChild(sidebar);
 
-  var FLOORS = ["B1F", "1F", "2F", "3F", "4F", "5F", "RF"];
+  var FLOORS = ["1F", "2F", "3F", "4F", "5F", "RF"];
   fetch("/api/shops").then(function (r) { return r.json(); }).then(function (shops) {
     var genres = [...new Set(shops.map(function (s) { return s.genre; }).filter(Boolean))].sort();
     document.getElementById("sidebar-genres").innerHTML = genres.map(function (g) {
