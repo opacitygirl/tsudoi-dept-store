@@ -47,23 +47,44 @@
 </div>
 
 <main>
-  <h2 class="section-title" id="events">催事</h2>
+  <nav class="top-nav" aria-label="トップページの案内">
+    <a href="#events"><strong>催事</strong><span>テーマ特集</span></a>
+    <a href="#new-section"><strong>新着</strong><span>新しく並んだもの</span></a>
+    <a href="#ranking-section"><strong>ランキング</strong><span>人気の商品</span></a>
+    <a href="#shops"><strong>お店一覧</strong><span>全店舗を見る</span></a>
+  </nav>
+
+  <div class="section-head">
+    <p class="section-eyebrow">EVENT</p>
+    <h2 class="section-title" id="events">催事</h2>
+  </div>
   <p class="section-lead">テーマごとに、各お店から商品をピックアップしてお届けします。</p>
   <div class="event-grid" id="event-grid"></div>
   <p class="msg" id="event-msg"></p>
 
   <div id="new-section" style="display:none">
-    <h2 class="section-title">新しく並んだもの</h2>
+    <div class="section-head">
+      <p class="section-eyebrow">NEW ARRIVALS</p>
+      <h2 class="section-title">新しく並んだもの</h2>
+    </div>
+    <p class="section-lead">最近追加された商品です。気になるものは商品ページへどうぞ。</p>
     <div class="h-scroll" id="new-grid"></div>
   </div>
 
   <div id="ranking-section" style="display:none">
-    <h2 class="section-title">人気ランキング</h2>
+    <div class="section-head">
+      <p class="section-eyebrow">RANKING</p>
+      <h2 class="section-title">人気ランキング</h2>
+    </div>
+    <p class="section-lead">よく買われている商品です。</p>
     <div class="h-scroll" id="ranking-grid"></div>
   </div>
 
 
-  <h2 class="section-title" id="shops">お店一覧</h2>
+  <div class="section-head">
+    <p class="section-eyebrow">SHOPS</p>
+    <h2 class="section-title" id="shops">お店一覧</h2>
+  </div>
   <p class="section-lead">百貨店に入っているお店です。気になるお店をのぞいてみてください。</p>
   <div class="search-bar">
     <input id="search-input" type="search" placeholder="お店・商品を検索（例：ステッカー、レコード）">
@@ -85,6 +106,7 @@
   </div>
   <p class="shop-count" id="shop-count"></p>
   <div class="shop-grid" id="shop-grid"></div>
+  <div class="more-row"><button class="btn ghost" id="shop-more" style="display:none">もっと見る</button></div>
   <p class="msg" id="load-msg"></p>
 
   <section class="seller-banner">
@@ -118,6 +140,8 @@ let keyword = "";
 let genre = "";
 let priceRange = "";
 let sortKey = "";
+let shopsExpanded = false;
+const SHOP_PREVIEW_COUNT = 6;
 
 function esc(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -227,7 +251,8 @@ function renderShops() {
     grid.innerHTML = "<p>条件に合うお店が見つかりませんでした。検索を変えてみてください。</p>";
     return;
   }
-  list.forEach(function (shop) {
+  const visible = shopsExpanded ? list : list.slice(0, SHOP_PREVIEW_COUNT);
+  visible.forEach(function (shop) {
     const card = document.createElement("div");
     card.className = "shop-card";
     const thumbs = (shop.products || []).filter(p => p.image).slice(0, 3)
@@ -263,9 +288,21 @@ function renderShops() {
     card.appendChild(window.tsudoiAuth.makeHeart("shop", shop.slug));
     grid.appendChild(card);
   });
-  if (!keyword && !genre) grid.appendChild(recruitCard());
+  if (!keyword && !genre && (shopsExpanded || list.length < SHOP_PREVIEW_COUNT)) grid.appendChild(recruitCard());
+  const moreBtn = document.getElementById("shop-more");
+  if (list.length > SHOP_PREVIEW_COUNT) {
+    moreBtn.style.display = "inline-block";
+    moreBtn.textContent = shopsExpanded ? "畳む" : "もっと見る（あと" + (list.length - SHOP_PREVIEW_COUNT) + "店）";
+  } else {
+    moreBtn.style.display = "none";
+  }
 }
 
+document.getElementById("shop-more").addEventListener("click", function () {
+  shopsExpanded = !shopsExpanded;
+  renderShops();
+  if (!shopsExpanded) document.getElementById("shops").scrollIntoView({ behavior: "smooth" });
+});
 document.getElementById("search-input").addEventListener("input", function () {
   keyword = this.value.trim();
   renderShops();

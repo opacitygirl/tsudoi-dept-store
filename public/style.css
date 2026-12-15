@@ -1290,3 +1290,26 @@ footer { background: #222 !important; }
 .h-scroll { align-items: stretch; }
 .h-scroll .product-card { height: auto; }
 .form-hint { font-size: 12px; color: #888; line-height: 1.7; margin: 2px 0 8px; }
+.more-row { text-align: center; margin: 24px 0 8px; }
+
+/* トップ全体の流れを分かりやすく */
+.top-nav {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+  margin: 4px 0 8px;
+}
+.top-nav a {
+  border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px;
+  text-decoration: none; color: var(--ink); background: #fff;
+  display: grid; gap: 2px;
+}
+.top-nav a:hover { border-color: #999; background: #fafafa; }
+.top-nav strong { font-size: 15px; }
+.top-nav span { font-size: 11px; color: #888; }
+.section-head { margin: 44px 0 6px; border-top: 1px solid var(--border); padding-top: 28px; }
+.section-eyebrow { font-size: 10px; letter-spacing: 4px; font-weight: 800; color: var(--red); margin: 0 0 4px; }
+.section-head .section-title { margin: 0; }
+main > .section-head:first-of-type { border-top: none; padding-top: 0; margin-top: 28px; }
+@media (max-width: 700px) {
+  .top-nav { grid-template-columns: repeat(2, 1fr); }
+  .top-nav a { padding: 12px 14px; }
+}
