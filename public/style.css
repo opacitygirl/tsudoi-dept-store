@@ -1097,3 +1097,8 @@ footer { background: #222 !important; }
   .product-detail { grid-template-columns: 1fr; gap: 24px; }
   .product-detail-info h1 { font-size: 22px; }
 }
+.product-summary { background: #f7f7f7; border-radius: 8px; padding: 14px 16px; margin: 0 0 20px; }
+.product-summary p { display: grid; grid-template-columns: 110px 1fr; gap: 12px; margin: 6px 0; font-size: 13px; line-height: 1.7; }
+.product-summary strong { color: #555; }
+.product-summary span { color: #333; }
+@media (max-width: 600px) { .product-summary p { grid-template-columns: 96px 1fr; } }
