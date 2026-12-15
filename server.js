@@ -24,6 +24,7 @@ const APPS_FILE = path.join(DATA_DIR, "applications.json");
 const ORDERS_FILE = path.join(DATA_DIR, "orders.json");
 const EVENTS_FILE = path.join(DATA_DIR, "events.json");
 const USERS_FILE = path.join(DATA_DIR, "users.json");
+const TIPS_FILE = path.join(DATA_DIR, "tips.json");
 
 // ---- データ保存 ----
 // DATABASE_URL がある場合：起動時にDBから読み込んでメモリに持ち、変更のたびにDBへ書き戻す。
@@ -31,7 +32,7 @@ const USERS_FILE = path.join(DATA_DIR, "users.json");
 let USE_DB = Boolean(process.env.DATABASE_URL);
 let pool = null;
 const memCache = {};
-const KEY_OF_FILE = { [SHOPS_FILE]: "shops", [APPS_FILE]: "applications", [ORDERS_FILE]: "orders", [EVENTS_FILE]: "events", [USERS_FILE]: "users" };
+const KEY_OF_FILE = { [SHOPS_FILE]: "shops", [APPS_FILE]: "applications", [ORDERS_FILE]: "orders", [EVENTS_FILE]: "events", [USERS_FILE]: "users", [TIPS_FILE]: "tips" };
 
 function readJson(file, fallback) {
   if (USE_DB) return memCache[file] !== undefined ? memCache[file] : fallback;
@@ -73,7 +74,7 @@ async function initData() {
     // テーブルが既にある等で作成が不要な場合は、続く読み込みで成否を判定する
     console.error("[db] テーブル作成で警告: " + e.message);
   }
-  for (const file of [SHOPS_FILE, APPS_FILE, ORDERS_FILE, EVENTS_FILE, USERS_FILE]) {
+  for (const file of [SHOPS_FILE, APPS_FILE, ORDERS_FILE, EVENTS_FILE, USERS_FILE, TIPS_FILE]) {
     const key = KEY_OF_FILE[file];
     const r = await pool.query("SELECT value FROM tsudoi_store WHERE key = $1", [key]);
     if (r.rows.length) {
@@ -273,6 +274,34 @@ app.post("/webhook/stripe", express.raw({ type: "application/json" }), async (re
   }
 
   const meta = session.metadata || {};
+  if (meta.type === "tip") {
+    const tips = readJson(TIPS_FILE, []);
+    if (tips.some((t) => t.sessionId === session.id)) return res.json({ received: true, duplicate: true });
+    const amount = session.amount_total || 0;
+    const tip = {
+      id: "tip-" + Date.now().toString(36),
+      createdAt: new Date().toISOString(),
+      sessionId: session.id,
+      shopSlug: meta.shop_slug || "",
+      shopName: meta.shop_name || "",
+      amount,
+      shopShare: Math.floor(amount * 0.7),
+      operatorShare: amount - Math.floor(amount * 0.7),
+      supporterName: meta.supporter_name || "",
+      message: meta.message || "",
+      email: (session.customer_details || {}).email || ""
+    };
+    tips.push(tip);
+    writeJson(TIPS_FILE, tips);
+    const body = `つどい百貨店で応援チップが届きました。\n\nお店: ${tip.shopName}\n金額: ¥${Number(amount).toLocaleString("ja-JP")}\n店主分（70％）: ¥${Number(tip.shopShare).toLocaleString("ja-JP")}\n運営分（30％）: ¥${Number(tip.operatorShare).toLocaleString("ja-JP")}\n応援者: ${tip.supporterName || "匿名"}\nメッセージ: ${tip.message || "（なし）"}\n\nつどい百貨店`;
+    await sendMail(NOTIFY_EMAIL, `【つどい百貨店】応援チップが届きました｜${tip.shopName}`, body);
+    const shops2 = readJson(SHOPS_FILE, []);
+    const shop2 = shops2.find((x) => x.slug === tip.shopSlug);
+    if (shop2 && shop2.contactEmail && shop2.contactEmail !== NOTIFY_EMAIL) {
+      await sendMail(shop2.contactEmail, `【つどい百貨店】応援チップが届きました｜${tip.shopName}`, body);
+    }
+    return res.json({ received: true });
+  }
   let items = [];
   try { items = JSON.parse(meta.items_json || "[]"); } catch (e) { items = []; }
   const shipDetails = (session.collected_information && session.collected_information.shipping_details) || session.shipping_details || null;
@@ -1091,6 +1120,44 @@ app.post("/api/shops/:slug/create-checkout-session", async (req, res) => {
 
   try {
     const session = await stripe.checkout.sessions.create(params);
+    res.json({ url: session.url });
+  } catch (e) {
+    res.status(500).json({ error: "決済セッションの作成に失敗しました" });
+  }
+});
+
+// 応援チップ：店主70％・運営30％（決済手数料は別途Stripeが差し引く）
+app.post("/api/shops/:slug/tip", async (req, res) => {
+  const shops = readJson(SHOPS_FILE, []);
+  const shop = shops.find((s) => s.slug === req.params.slug);
+  if (!shop) return res.status(404).json({ error: "お店が見つかりません" });
+  const amount = Math.floor(Number((req.body || {}).amount) || 0);
+  if (amount < 100 || amount > 100000) return res.status(400).json({ error: "チップは100円から100,000円までです" });
+  if (!stripe) return res.status(501).json({ error: "決済はまだ設定されていません" });
+  const baseUrl = process.env.BASE_URL || `${req.protocol}://${req.get("host")}`;
+  const returnTo = String((req.body || {}).returnTo || "").startsWith("/") ? String(req.body.returnTo) : "/shop.html?slug=" + shop.slug;
+  try {
+    const session = await stripe.checkout.sessions.create({
+      payment_method_types: ["card"],
+      line_items: [{
+        price_data: {
+          currency: "jpy",
+          product_data: { name: "応援チップ｜" + shop.name, description: "店主70％・百貨店の運営30％で分け合います" },
+          unit_amount: amount
+        },
+        quantity: 1
+      }],
+      mode: "payment",
+      success_url: baseUrl + returnTo + (returnTo.includes("?") ? "&" : "?") + "tip=thanks",
+      cancel_url: baseUrl + returnTo,
+      metadata: {
+        type: "tip",
+        shop_slug: shop.slug,
+        shop_name: shop.name,
+        supporter_name: String((req.body || {}).name || "").slice(0, 50),
+        message: String((req.body || {}).message || "").slice(0, 400)
+      }
+    });
     res.json({ url: session.url });
   } catch (e) {
     res.status(500).json({ error: "決済セッションの作成に失敗しました" });
