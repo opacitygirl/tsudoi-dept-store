@@ -1244,3 +1244,4 @@ footer { background: #222 !important; }
   .hero-building { min-height: 320px; }
   .hero-stamp { width: 70px; height: 70px; font-size: 12px; left: 0; bottom: 10px; }
 }
+.sidebar-logo { white-space: nowrap; font-size: 19px; letter-spacing: 1px; }
