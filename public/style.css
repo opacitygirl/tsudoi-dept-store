@@ -1102,3 +1102,102 @@ footer { background: #222 !important; }
 .product-summary strong { color: #555; }
 .product-summary span { color: #333; }
 @media (max-width: 600px) { .product-summary p { grid-template-columns: 96px 1fr; } }
+
+/* トップヒーローを凝る（2026-12-15 本人依頼） */
+.hero-home {
+  position: relative; overflow: hidden;
+  background:
+    radial-gradient(circle at 88% 12%, rgba(245,197,66,.28), transparent 34%),
+    radial-gradient(circle at 72% 88%, rgba(15,139,141,.16), transparent 36%),
+    linear-gradient(135deg, #fbf8f1 0%, #f3efe4 58%, #eef3f1 100%);
+  border: 1px solid #e8e0cf;
+  grid-template-columns: minmax(0, 1.05fr) minmax(320px, .95fr);
+  gap: 40px; padding: 44px 48px;
+}
+.hero-home::before {
+  content: ""; position: absolute; inset: 14px;
+  border: 1px solid rgba(34,34,34,.12); border-radius: 6px; pointer-events: none;
+}
+.hero-home .hero-main { position: relative; z-index: 1; align-self: center; }
+.hero-home .eyebrow {
+  border: none; background: #222; color: #fff; border-radius: 999px;
+  padding: 5px 16px; letter-spacing: 4px; font-size: 11px;
+}
+.hero-home h1 { font-size: clamp(36px, 4.6vw, 56px); line-height: 1.32; letter-spacing: 1px; margin: 18px 0 16px; }
+.hero-home h1 em { color: var(--red); font-style: normal; position: relative; }
+.hero-home h1 em::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 4px; height: 8px;
+  background: rgba(245,197,66,.55); z-index: -1; border-radius: 999px;
+}
+.hero-home p { font-size: 15px; line-height: 2; max-width: 520px; }
+.hero-home .hero-cta { margin-top: 26px; }
+.hero-visual { position: relative; min-height: 340px; }
+.hero-circles { position: absolute; top: 2px; right: 34px; width: 118px; height: 92px; z-index: 3; }
+.hero-circles i { position: absolute; width: 62px; height: 62px; border-radius: 50%; opacity: .92; }
+.hero-circles .c-red { background: var(--red); left: 0; top: 18px; }
+.hero-circles .c-yellow { background: var(--yellow); left: 30px; top: 0; }
+.hero-circles .c-teal { background: var(--teal); left: 56px; top: 28px; }
+.hero-photo {
+  position: absolute; background: #ddd center/cover no-repeat;
+  border: 6px solid #fff; border-radius: 8px;
+  box-shadow: 0 18px 38px rgba(34,34,34,.16);
+}
+.hero-photo-main { width: 58%; aspect-ratio: 4/5; left: 4%; top: 34px; z-index: 2; }
+.hero-photo-sub { width: 42%; aspect-ratio: 1; right: 2%; top: 86px; z-index: 1; }
+.hero-photo-sub2 { width: 34%; aspect-ratio: 4/3; right: 16%; bottom: 8px; z-index: 3; }
+.hero-floor-card {
+  position: absolute; left: 0; bottom: 18px; z-index: 4;
+  background: #222; color: #fff; border-radius: 8px; padding: 14px 18px;
+  box-shadow: 0 14px 30px rgba(34,34,34,.22);
+}
+.hero-floor-card span { display: block; font-size: 10px; letter-spacing: 4px; color: #f5c542; font-weight: 800; }
+.hero-floor-card strong { display: block; font-size: 22px; letter-spacing: 2px; margin: 2px 0; }
+.hero-floor-card small { color: #ddd; font-size: 11px; }
+.hero-vertical {
+  position: absolute; right: -6px; top: 50%; transform: translateY(-50%) rotate(90deg);
+  transform-origin: center; font-size: 10px; letter-spacing: 5px; color: rgba(34,34,34,.45);
+  white-space: nowrap; font-weight: 700;
+}
+@media (max-width: 900px) {
+  .hero-home { grid-template-columns: 1fr; padding: 34px 28px; gap: 28px; }
+  .hero-visual { min-height: 300px; }
+}
+@media (max-width: 600px) {
+  .hero-home { padding: 28px 22px; }
+  .hero-home::before { inset: 9px; }
+  .hero-home h1 { font-size: 34px; }
+  .hero-visual { min-height: 260px; }
+  .hero-vertical { display: none; }
+}
+
+/* フロアガイドを分かりやすく */
+.floor-map {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 0 0 18px;
+}
+.floor-card {
+  text-align: left; background: #fff; border: 1px solid var(--border); border-radius: 8px;
+  padding: 14px 16px; cursor: pointer; font-family: inherit; color: var(--ink);
+  display: grid; gap: 3px; min-height: 104px; align-content: start;
+}
+.floor-card:hover { border-color: #999; }
+.floor-card.active { background: #222; color: #fff; border-color: #222; }
+.floor-card.empty { color: #aaa; background: #fafafa; }
+.floor-card-key { font-size: 20px; font-weight: 800; letter-spacing: 1px; }
+.floor-card-theme { font-size: 12px; font-weight: 700; }
+.floor-card-shops { font-size: 11px; color: #888; line-height: 1.6; }
+.floor-card.active .floor-card-shops { color: #ccc; }
+.floor-card-count { font-size: 11px; font-weight: 800; color: var(--red); }
+.floor-card.active .floor-card-count { color: var(--yellow); }
+.filter-box { background: #f7f7f7; border-radius: 8px; padding: 16px; margin-bottom: 18px; }
+.filter-title { font-size: 12px; font-weight: 800; letter-spacing: 2px; color: #777; margin: 0 0 10px; }
+.filter-box .search-bar { margin: 0; }
+.shop-count { font-size: 13px; font-weight: 700; color: #555; margin: 0 0 16px; }
+.shop-meta .tagline { font-size: 14px; font-weight: 700; line-height: 1.6; }
+.shop-meta > div { font-size: 12px; color: #888; }
+.shop-meta .enter { font-size: 13px; font-weight: 800; color: var(--ink); }
+@media (max-width: 900px) { .floor-map { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 600px) {
+  .floor-map { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .floor-card { min-height: 92px; padding: 12px; }
+  .floor-card-key { font-size: 17px; }
+}

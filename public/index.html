@@ -22,7 +22,7 @@
 <div class="ticker"><span class="ticker-inner" id="ticker-inner"></span></div>
 
 
-<div class="hero">
+<div class="hero hero-home">
   <div class="hero-main">
     <p class="eyebrow">TSUDOI DEPARTMENT STORE</p>
     <h1>作る人の<em>小さな店</em>が、<br>集まる百貨店。</h1>
@@ -32,15 +32,17 @@
       <a class="btn ghost" href="#shops">フロアガイドを見る</a>
     </div>
   </div>
-  <div class="trust-box">
-    <h3>お買い物のご案内</h3>
-    <div class="trust-list">
-      <div class="trust-item"><strong>催事</strong><span>テーマごとの特集</span></div>
-      <div class="trust-item"><strong>フロア</strong><span>お店を回遊できます</span></div>
-      <div class="trust-item"><strong>お気に入り</strong><span>気になる店を保存</span></div>
-      <div class="trust-item"><strong>カード決済</strong><span>Stripe経由で安全に</span></div>
+  <div class="hero-visual" aria-hidden="true">
+    <div class="hero-circles"><i class="c-red"></i><i class="c-yellow"></i><i class="c-teal"></i></div>
+    <div class="hero-photo hero-photo-main" id="hero-photo-1"></div>
+    <div class="hero-photo hero-photo-sub" id="hero-photo-2"></div>
+    <div class="hero-photo hero-photo-sub2" id="hero-photo-3"></div>
+    <div class="hero-floor-card">
+      <span>FLOOR GUIDE</span>
+      <strong>B1F ― RF</strong>
+      <small>催事・新着・お気に入り</small>
     </div>
-    <a class="trust-link" href="#shops">フロアガイドを見る →</a>
+    <div class="hero-vertical">TSUDOI DEPARTMENT STORE</div>
   </div>
 </div>
 
@@ -56,7 +58,11 @@
   </div>
 
   <h2 class="section-title" id="shops">フロアガイド</h2>
-  <div class="search-bar">
+  <p class="section-lead">フロアを選ぶと、その階のお店だけが表示されます。検索や価格帯でも絞り込めます。</p>
+  <div class="floor-map" id="floor-bar"></div>
+  <div class="filter-box">
+    <p class="filter-title">お店を絞り込む</p>
+    <div class="search-bar">
     <input id="search-input" type="search" placeholder="お店・商品を検索（例：ステッカー、レコード）">
     <select id="genre-select"><option value="">すべてのジャンル</option></select>
     <select id="price-select">
@@ -73,8 +79,9 @@
       <option value="name">店名順</option>
       <option value="price-low">安い商品がある順</option>
     </select>
+    </div>
   </div>
-  <div class="floor-bar" id="floor-bar"></div>
+  <p class="shop-count" id="shop-count"></p>
   <div class="shop-grid" id="shop-grid"></div>
   <p class="msg" id="load-msg"></p>
 
@@ -158,10 +165,17 @@ function renderFloorBar() {
   const bar = document.getElementById("floor-bar");
   bar.innerHTML = "";
   FLOORS.forEach(function (f) {
-    const count = f.key === "all" ? shops.length : shops.filter(s => s.floor === f.key).length;
+    const floorShops = f.key === "all" ? shops : shops.filter(s => s.floor === f.key);
+    const parts = f.label.split(" ");
     const b = document.createElement("button");
-    b.className = "floor-btn" + (currentFloor === f.key ? " active" : "");
-    b.textContent = f.label + "（" + count + "店）";
+    b.className = "floor-card" + (currentFloor === f.key ? " active" : "") + (floorShops.length ? "" : " empty");
+    b.innerHTML =
+      '<span class="floor-card-key">' + esc(parts[0]) + "</span>" +
+      '<span class="floor-card-theme">' + esc(parts.slice(1).join(" ") || "すべてのお店") + "</span>" +
+      '<span class="floor-card-shops">' +
+        (floorShops.length ? esc(floorShops.map(s => s.name).join("／")) : "空きフロア") +
+      "</span>" +
+      '<span class="floor-card-count">' + floorShops.length + "店</span>";
     b.addEventListener("click", function () { currentFloor = f.key; renderFloorBar(); renderShops(); });
     bar.appendChild(b);
   });
@@ -210,6 +224,8 @@ function renderShops() {
     Math.min(...(a.products || []).map(p => p.price), Infinity) -
     Math.min(...(b.products || []).map(p => p.price), Infinity));
   grid.innerHTML = "";
+  const floorLabel = (FLOORS.find(f => f.key === currentFloor) || {}).label || "全館";
+  document.getElementById("shop-count").textContent = floorLabel + "のお店 " + list.length + "店を表示中";
   if (list.length === 0 && (keyword || genre || priceRange)) {
     grid.innerHTML = "<p>条件に合うお店が見つかりませんでした。検索を変えてみてください。</p>";
     return;
@@ -329,6 +345,18 @@ if (urlParams.get("price")) {
   document.getElementById("price-select").value = priceRange;
 }
 
+function renderHeroPhotos() {
+  const imgs = [];
+  shops.forEach(function (shop) {
+    (shop.products || []).forEach(function (p) { if (p.image) imgs.push(p.image); });
+    if (shop.headerImage) imgs.push(shop.headerImage);
+  });
+  [1,2,3].forEach(function (n, i) {
+    const el = document.getElementById("hero-photo-" + n);
+    if (el && imgs[i]) el.style.backgroundImage = 'url("' + String(imgs[i]).replace(/"/g, "%22") + '")';
+  });
+}
+
 fetch("/api/shops")
   .then(r => r.json())
   .then(data => {
@@ -345,6 +373,7 @@ fetch("/api/shops")
       sel.value = genre;
     }
     renderFloorBar();
+    renderHeroPhotos();
     renderShops();
     renderNewArrivals();
     if (urlParams.get("focus") === "search") {
