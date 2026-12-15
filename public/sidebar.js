@@ -43,7 +43,7 @@
     '<a href="index.html#new-section">新しく並んだもの</a>' +
     '<a href="index.html#ranking-section">人気ランキング</a>' +
     '<a href="mypage.html">お気に入り・マイページ</a>' +
-    '<a href="apply.html">出店申込</a>' +
+    '<a href="sellers.html">出店のご案内</a>' +
     '<a href="guide.html">出店者ガイド</a></div>' +
     '<div class="sidebar-section"><h4>カテゴリ</h4><div id="sidebar-genres"></div></div>' +
     '<div class="sidebar-section"><h4>価格帯</h4>' +
@@ -53,7 +53,7 @@
     '<a href="index.html?price=10000-#shops">¥10,000〜</a></div>' +
     '<div class="sidebar-section"><h4>フロア</h4><div id="sidebar-floors"></div></div>' +
     '<div class="sidebar-section"><h4>ショップ</h4><div id="sidebar-shops"></div></div>' +
-    '<div class="sidebar-fee"><strong>運営手数料 0%を目指す</strong><p>出店料・月額も0円。売れたときにかかるのは、決済会社の実費だけを目指しています。</p></div>';
+    '<div class="sidebar-fee"><strong>出店のご案内</strong><p>作る人の小さな店を募集しています。初期費用・月額0円です。</p><a href="sellers.html">詳しく見る →</a></div>';
   document.body.appendChild(sidebar);
 
   var FLOORS = ["B1F", "1F", "2F", "3F", "4F", "5F", "RF"];

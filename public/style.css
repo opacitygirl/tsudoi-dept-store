@@ -770,3 +770,120 @@ footer { background: var(--navy); border-top: 2px solid var(--ink); }
   .logo-symbol i { width: 15px; height: 15px; }
   .logo-symbol .c-teal { left: 5.5px; }
 }
+
+/* デザインv7（2026-12-15 本人承認）：公式寄り
+   白基調・紺を軸、朱/ティール/金は差し色。明朝見出し・細い罫線・広い余白。
+   集まる丸ロゴ、フロアガイド、テナントごとの色、流れる帯は維持。 */
+:root {
+  --bg: #fbfaf7;
+  --surface: #ffffff;
+  --ink: #1d2738;
+  --ink-dim: #687386;
+  --navy: #1d2a4a;
+  --red: #c93a2e;
+  --yellow: #c9a24b;
+  --teal: #0f766e;
+  --pink: #d98aa6;
+  --blue: #2456a6;
+  --border: #d8dde6;
+  --border-soft: #e7eaf0;
+  --shadow: 0 10px 28px rgba(29, 42, 74, .08);
+  --shadow-sm: 0 4px 14px rgba(29, 42, 74, .08);
+}
+body { background: var(--bg); background-image: none; font-size: 15px; line-height: 1.8; }
+a { color: var(--blue); }
+h1, h2, h3, .section-title, .hero h1, .fee-section h2, .sidebar-logo {
+  font-family: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
+}
+.logo, .btn, .floor-btn, .small-btn { font-family: "M PLUS 1p", sans-serif; }
+.site-header {
+  background: rgba(255,255,255,.96);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 1px 0 rgba(29,42,74,.03);
+  padding: 16px 28px;
+}
+.site-header .logo { color: var(--navy); letter-spacing: 3px; font-family: "Shippori Mincho", serif; }
+.site-header nav a { border-radius: 4px; font-weight: 600; }
+.site-header nav a:hover { border-color: var(--border); background: #f3f5f9; }
+.header-search input { border: 1px solid var(--border); border-radius: 6px; background: #fff; }
+.header-search input:focus { border-color: var(--navy); box-shadow: 0 0 0 3px rgba(29,42,74,.08); }
+.ticker { background: var(--navy); color: #fff; border-bottom: 1px solid var(--navy); letter-spacing: 1px; }
+.hero {
+  background: linear-gradient(180deg, #ffffff 0%, #f6f3ec 100%);
+  border-bottom: 1px solid var(--border);
+  padding-top: 64px; padding-bottom: 60px;
+}
+.hero .eyebrow { background: transparent; color: var(--red); border: 1px solid currentColor; border-radius: 999px; }
+.hero h1 { color: var(--navy); text-shadow: none; font-weight: 700; }
+.hero h1 em { color: var(--red); }
+.hero p { color: #46536a; font-weight: 400; }
+main { max-width: 1120px; padding-top: 36px; }
+.section-title {
+  background: none; padding: 0 0 10px; color: var(--navy);
+  border-bottom: 1px solid var(--border); display: block; letter-spacing: 2px;
+}
+.section-title::before { content: ""; }
+.section-lead { color: var(--ink-dim); }
+.guide-box, .event-card, .shop-card, .product-card, .step, .form-card, .cart-box, .app-card, .trust-box, .fee-example {
+  border: 1px solid var(--border) !important;
+  border-radius: 10px;
+  box-shadow: var(--shadow-sm);
+}
+.guide-box:nth-child(1), .guide-box:nth-child(2) { border-top: 3px solid var(--navy) !important; }
+.guide-box a, .trust-link { border-bottom: 1px solid var(--yellow); }
+.event-card:hover, .shop-card:hover, .product-card:hover {
+  transform: translateY(-3px); box-shadow: var(--shadow);
+}
+.event-badge { background: rgba(255,255,255,.94); border: 1px solid rgba(255,255,255,.7); color: var(--navy); font-family: "M PLUS 1p", sans-serif; }
+.event-count { border: 1px solid var(--border-soft); }
+.search-bar input, .search-bar select {
+  border: 1px solid var(--border); border-radius: 6px; background: #fff;
+}
+.search-bar input:focus, .search-bar select:focus { border-color: var(--navy); box-shadow: 0 0 0 3px rgba(29,42,74,.08); }
+.floor-btn { border: 1px solid var(--border); border-radius: 999px; background: #fff; font-weight: 600; }
+.floor-btn:hover { background: #f3f5f9; transform: none; }
+.floor-btn.active { background: var(--navy); color: #fff; box-shadow: none; }
+.product-card .thumb { background: #f4f1ea; border-radius: 6px; }
+.product-card .thumb img { border-radius: 6px; }
+.product-card h3 { font-family: "M PLUS 1p", sans-serif; font-weight: 700; }
+.product-card .desc { color: var(--ink-dim); }
+.product-card .price { color: var(--navy); font-weight: 700; }
+.product-card .shop-badge { border: none; }
+.btn { border-radius: 6px; box-shadow: none; letter-spacing: 1px; }
+.btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+.small-btn { border: 1px solid var(--border); border-radius: 6px; box-shadow: none; }
+.small-btn:hover { background: #f3f5f9; transform: none; box-shadow: none; }
+.qty-control button { border: 1px solid var(--border); border-radius: 6px; box-shadow: none; }
+.stock-badge { border: 1px solid var(--border); }
+.fee-section { background: var(--navy); border-radius: 12px; }
+.fee-eyebrow { color: #d8bd7a; }
+.fee-example { box-shadow: none; }
+.fee-bar { border: none; background: #edf0f5; }
+.trust-item { border: 1px solid var(--border-soft); border-radius: 8px; }
+.trust-item strong { font-family: "Shippori Mincho", serif; color: var(--navy); }
+.form-card label { font-weight: 700; }
+.form-card input, .form-card select, .form-card textarea { border: 1px solid var(--border); border-radius: 6px; }
+.form-card input:focus, .form-card select:focus, .form-card textarea:focus {
+  border-color: var(--navy); box-shadow: 0 0 0 3px rgba(29,42,74,.08); outline: none;
+}
+.app-card .status { border: 1px solid var(--border); background: #f6f3ec; }
+footer { background: var(--navy) !important; }
+@media (min-width: 1024px) {
+  .sidebar { background: #fff; border-right: 1px solid var(--border); }
+  .sidebar-logo { color: var(--navy); letter-spacing: 2px; }
+  .sidebar a { border-radius: 6px; }
+  .sidebar-fee { border: 1px solid var(--border); background: #f6f3ec; box-shadow: none; }
+}
+.bottom-tabs { background: rgba(255,255,255,.97); border-top: 1px solid var(--border); }
+
+/* トップ下部の出店案内バナー（買い物客向けトップから出店者ページへ） */
+.seller-banner {
+  margin-top: 52px; padding: 30px 32px;
+  border: 1px solid var(--border); border-radius: 12px;
+  background: #f6f3ec;
+  display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap;
+}
+.seller-eyebrow { color: var(--red); font-size: 12px; font-weight: 800; letter-spacing: 3px; margin: 0 0 8px; }
+.seller-banner h2 { font-size: 26px; color: var(--navy); margin: 0 0 8px; }
+.seller-banner p { color: #46536a; margin: 0; line-height: 1.9; max-width: 620px; }
+.sidebar-fee a { font-weight: 700; font-size: 13px; }
