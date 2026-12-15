@@ -328,6 +328,71 @@ app.post("/webhook/stripe", express.raw({ type: "application/json" }), async (re
 });
 
 app.use(express.json({ limit: "3mb" }));
+
+// ---- 商品詳細ページのSNSシェア用OGP ----
+// product.html は静的ファイルのため、そのままではX/LINEに貼っても
+// 商品名・写真のプレビューが出ない。サーバー側で商品ごとの
+// og:title / og:description / og:image を差し込んで返す。
+function escAttr(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+function findProduct(slug, id) {
+  const shops = readJson(SHOPS_FILE, []);
+  const shop = shops.find((s) => s.slug === slug);
+  if (!shop) return null;
+  const product = (shop.products || []).find((p) => Number(p.id) === Number(id));
+  if (!product) return null;
+  return { shop, product };
+}
+app.get("/og-image/:slug/:id", (req, res) => {
+  const found = findProduct(req.params.slug, req.params.id);
+  const image = found && found.product.image;
+  const m = typeof image === "string" && image.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+  if (!m) return res.status(404).send("not found");
+  res.set("Content-Type", m[1]);
+  res.set("Cache-Control", "public, max-age=86400");
+  res.send(Buffer.from(m[2], "base64"));
+});
+app.get("/product.html", (req, res) => {
+  const file = path.join(__dirname, "public", "product.html");
+  let html;
+  try {
+    html = fs.readFileSync(file, "utf-8");
+  } catch (e) {
+    return res.status(404).send("not found");
+  }
+  const found = findProduct(req.query.slug || "", req.query.id || "");
+  if (found) {
+    const { shop, product } = found;
+    const proto = req.get("x-forwarded-proto") || req.protocol;
+    const base = process.env.BASE_URL || proto + "://" + req.get("host");
+    const title = product.name + "｜" + shop.name + "｜つどい百貨店";
+    const desc = String(product.description || product.name).replace(/\s+/g, " ").slice(0, 120);
+    const pageUrl = base + "/product.html?slug=" + encodeURIComponent(shop.slug) + "&id=" + encodeURIComponent(product.id);
+    let ogImage = "";
+    if (typeof product.image === "string" && /^https?:\/\//.test(product.image)) ogImage = product.image;
+    else if (typeof product.image === "string" && product.image.indexOf("data:image/") === 0) {
+      ogImage = base + "/og-image/" + encodeURIComponent(shop.slug) + "/" + encodeURIComponent(product.id);
+    }
+    const tags =
+      '<meta property="og:type" content="product">\n' +
+      '<meta property="og:site_name" content="つどい百貨店">\n' +
+      '<meta property="og:title" content="' + escAttr(title) + '">\n' +
+      '<meta property="og:description" content="' + escAttr(desc) + '">\n' +
+      '<meta property="og:url" content="' + escAttr(pageUrl) + '">\n' +
+      (ogImage ? '<meta property="og:image" content="' + escAttr(ogImage) + '">\n' : "") +
+      '<meta name="twitter:card" content="' + (ogImage ? "summary_large_image" : "summary") + '">\n';
+    html = html
+      .replace(/<title>[\s\S]*?<\/title>/, "<title>" + escAttr(title) + "</title>")
+      .replace(/<meta name="description" content="[^"]*">/, '<meta name="description" content="' + escAttr(desc) + '">')
+      .replace("</head>", tags + "</head>");
+  }
+  res.set("Content-Type", "text/html; charset=utf-8");
+  res.send(html);
+});
+
 app.use(express.static(path.join(__dirname, "public")));
 
 // ---- 店舗 ----
