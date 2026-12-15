@@ -841,6 +841,20 @@ app.get("/api/admin/shops", requireAdmin, (req, res) => {
   })));
 });
 
+// 運営用：店舗の登録メールを変更
+app.post("/api/admin/shops/:slug/contact-email", requireAdmin, (req, res) => {
+  const shops = readJson(SHOPS_FILE, []);
+  const shop = shops.find((s) => s.slug === req.params.slug);
+  if (!shop) return res.status(404).json({ error: "お店が見つかりません" });
+  const email = String((req.body || {}).email || "").trim();
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+    return res.status(400).json({ error: "メールアドレスの形式が正しくありません" });
+  }
+  shop.contactEmail = email;
+  writeJson(SHOPS_FILE, shops);
+  res.json({ ok: true, contactEmail: shop.contactEmail });
+});
+
 // 運営用：テナント編集キーの発行・再発行（再発行すると古いキーは使えなくなる）
 app.post("/api/admin/shops/:slug/tenant-key", requireAdmin, (req, res) => {
   const shops = readJson(SHOPS_FILE, []);
