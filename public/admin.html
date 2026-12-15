@@ -338,6 +338,28 @@ function loadAll() {
           " ｜ <a href='/tenant.html?slug=" + s.slug + "' target='_blank'>編集ページ</a>";
         head.querySelector("strong").textContent = s.name;
         div.appendChild(head);
+        const emailRow = document.createElement("div");
+        emailRow.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:10px";
+        const emailInput = document.createElement("input");
+        emailInput.type = "email";
+        emailInput.placeholder = "登録メールを変更";
+        emailInput.value = s.contactEmail || "";
+        emailInput.style.cssText = "flex:1;min-width:220px;padding:8px 10px;border:1px solid #e3dcc9;border-radius:6px;font-family:inherit;font-size:14px";
+        const emailBtn = document.createElement("button");
+        emailBtn.className = "small-btn";
+        emailBtn.textContent = "メールを保存";
+        emailBtn.addEventListener("click", function () {
+          fetch("/api/admin/shops/" + s.slug + "/contact-email", {
+            method: "POST", headers: headers(),
+            body: JSON.stringify({ email: emailInput.value.trim() })
+          }).then(r => r.json()).then(d => {
+            result.className = d.ok ? "msg ok" : "msg error";
+            result.textContent = d.ok ? "登録メールを保存しました：" + (d.contactEmail || "（未登録）") : (d.error || "保存できませんでした");
+          }).catch(() => { result.className = "msg error"; result.textContent = "接続できませんでした"; });
+        });
+        emailRow.appendChild(emailInput);
+        emailRow.appendChild(emailBtn);
+        div.appendChild(emailRow);
         const result = document.createElement("p");
         result.className = "msg";
         result.style.wordBreak = "break-all";
