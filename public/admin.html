@@ -332,6 +332,7 @@ function loadAll() {
         div.className = "app-card";
         const head = document.createElement("div");
         head.innerHTML = "<strong></strong>（" + esc(s.floor) + " ｜ " + esc(s.genre) + " ｜ 商品" + s.productCount + "点）<br>" +
+          "登録メール：" + esc(s.contactEmail || "（未登録）") + "<br>" +
           "編集キー：" + (s.hasEditKey ? "発行済み" : "未発行") +
           " ｜ <a href='/shop.html?slug=" + s.slug + "' target='_blank'>お店ページ</a>" +
           " ｜ <a href='/tenant.html?slug=" + s.slug + "' target='_blank'>編集ページ</a>";
