@@ -57,12 +57,15 @@
     <div class="h-scroll" id="new-grid"></div>
   </div>
 
-  <h2 class="section-title" id="shops">フロアガイド</h2>
-  <p class="section-lead">フロアを選ぶと、その階のお店だけが表示されます。検索や価格帯でも絞り込めます。</p>
-  <div class="floor-map" id="floor-bar"></div>
-  <div class="filter-box">
-    <p class="filter-title">お店を絞り込む</p>
-    <div class="search-bar">
+  <div id="ranking-section" style="display:none">
+    <h2 class="section-title">人気ランキング</h2>
+    <div class="h-scroll" id="ranking-grid"></div>
+  </div>
+
+
+  <h2 class="section-title" id="shops">お店一覧</h2>
+  <p class="section-lead">百貨店に入っているお店です。気になるお店をのぞいてみてください。</p>
+  <div class="search-bar">
     <input id="search-input" type="search" placeholder="お店・商品を検索（例：ステッカー、レコード）">
     <select id="genre-select"><option value="">すべてのジャンル</option></select>
     <select id="price-select">
@@ -79,16 +82,10 @@
       <option value="name">店名順</option>
       <option value="price-low">安い商品がある順</option>
     </select>
-    </div>
   </div>
   <p class="shop-count" id="shop-count"></p>
   <div class="shop-grid" id="shop-grid"></div>
   <p class="msg" id="load-msg"></p>
-
-  <div id="ranking-section" style="display:none">
-    <h2 class="section-title">人気ランキング</h2>
-    <div class="h-scroll" id="ranking-grid"></div>
-  </div>
 
   <section class="seller-banner">
     <div>
@@ -162,6 +159,7 @@ fetch("/api/events")
 
 function renderFloorBar() {
   const bar = document.getElementById("floor-bar");
+  if (!bar) return;
   bar.innerHTML = "";
   FLOORS.forEach(function (f) {
     const floorShops = f.key === "all" ? shops : shops.filter(s => s.floor === f.key);
@@ -224,7 +222,7 @@ function renderShops() {
     Math.min(...(b.products || []).map(p => p.price), Infinity));
   grid.innerHTML = "";
   const floorLabel = (FLOORS.find(f => f.key === currentFloor) || {}).label || "全館";
-  document.getElementById("shop-count").textContent = floorLabel + "のお店 " + list.length + "店を表示中";
+  document.getElementById("shop-count").textContent = list.length + "店を表示中";
   if (list.length === 0 && (keyword || genre || priceRange)) {
     grid.innerHTML = "<p>条件に合うお店が見つかりませんでした。検索を変えてみてください。</p>";
     return;
