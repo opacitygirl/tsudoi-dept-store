@@ -49,6 +49,7 @@
     <button class="btn" id="checkout-btn">購入手続きへ（Stripe）</button>
     <p class="msg" id="cart-msg"></p>
   </div>
+  <div id="tip-slot"></div>
   <div class="cart-box" id="seller-box" style="display:none">
     <h3>販売事業者について</h3>
     <p id="seller-info" style="line-height:1.95;font-size:14.5px"></p>
@@ -252,6 +253,7 @@ function renderProducts(sortKey) {
     });
 }
 function afterShopLoad() {
+    if (window.tsudoiTip && shop) window.tsudoiTip.mount(document.getElementById("tip-slot"), shop.slug, shop.name);
     renderCart();
     if (new URLSearchParams(window.location.search).get("paid") === "1") {
       document.getElementById("paid-area").innerHTML = '<div class="paid-banner">ご購入ありがとうございました！（' + esc(shop.name) + "）</div>";
@@ -289,6 +291,7 @@ document.getElementById("checkout-btn").addEventListener("click", function () {
 });
 </script>
 <script src="auth.js"></script>
+<script src="tip.js"></script>
 <script src="sidebar.js"></script>
 <script src="ticker.js"></script>
 </body>

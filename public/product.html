@@ -78,11 +78,6 @@ fetch("/api/shops/" + encodeURIComponent(slug))
         '<h1>' + esc(p.name) + '</h1>' +
         '<p class="product-price">' + fmt(p.price) + '</p>' +
         '<p class="product-stock' + (soldOut ? ' soldout' : '') + '">' + stockText + '</p>' +
-        '<div class="product-summary">' +
-          '<p><strong>送料・発送目安</strong><span>商品説明をご確認ください。原則5〜7営業日以内に発送</span></p>' +
-          '<p><strong>販売事業者</strong><span>' + esc(shop.sellerName || shop.owner || shop.name) + '</span></p>' +
-          '<p><strong>決済</strong><span>Stripe経由のカード決済（お店ごとに分かれます）</span></p>' +
-        '</div>' +
         '<div class="product-desc">' + esc(p.description || "商品説明は準備中です。").replace(/\n/g, "<br>") + '</div>' +
         '<div class="product-buy">' +
           (soldOut ? '<button class="btn" disabled>売り切れ</button>'
@@ -103,8 +98,10 @@ fetch("/api/shops/" + encodeURIComponent(slug))
           '<p>販売事業者：' + esc(shop.sellerName || shop.owner || shop.name) + '（<a href="legal.html">特定商取引法に基づく表記</a>）</p>' +
           '<p>決済はStripe経由のカード決済です。カートと決済はお店ごとに分かれています。</p>' +
         '</div>' +
+        '<div id="tip-slot"></div>' +
       '</div>';
 
+    window.tsudoiTip.mount(document.getElementById("tip-slot"), shop.slug, shop.name);
     document.getElementById("fav-slot").appendChild(window.tsudoiAuth.makeHeart("product", shop.slug, p.id));
 
     let qty = 1;
@@ -156,6 +153,7 @@ fetch("/api/shops/" + encodeURIComponent(slug))
   });
 </script>
 <script src="auth.js"></script>
+<script src="tip.js"></script>
 <script src="sidebar.js"></script>
 <script src="ticker.js"></script>
 </body>

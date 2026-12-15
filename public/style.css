@@ -1247,3 +1247,21 @@ footer { background: #222 !important; }
 .sidebar-logo { white-space: nowrap; font-size: 19px; letter-spacing: 1px; }
 .shop-card { position: relative; }
 .fav-heart { border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(34,34,34,.12); }
+
+/* 応援チップ */
+.tip-box { border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin: 28px 0; background: #fffdf6; }
+.tip-box h3 { font-size: 16px; margin: 0 0 8px; }
+.tip-box p { font-size: 13px; color: #666; line-height: 1.85; margin: 0 0 14px; }
+.tip-amounts { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.tip-amount {
+  border: 1px solid var(--border); background: #fff; border-radius: 999px;
+  padding: 8px 18px; font-size: 14px; font-weight: 800; cursor: pointer; font-family: inherit;
+}
+.tip-amount.active { background: #222; color: #fff; border-color: #222; }
+.tip-custom, .tip-name, .tip-message {
+  border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px;
+  font-size: 14px; font-family: inherit; background: #fff;
+}
+.tip-custom { width: 150px; }
+.tip-name, .tip-message { width: 100%; margin-bottom: 10px; box-sizing: border-box; }
+.tip-submit { width: 100%; }
