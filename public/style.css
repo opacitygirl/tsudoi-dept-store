@@ -1201,3 +1201,46 @@ footer { background: #222 !important; }
   .floor-card { min-height: 92px; padding: 12px; }
   .floor-card-key { font-size: 17px; }
 }
+.hero-line { display: block; white-space: nowrap; }
+@media (max-width: 600px) {
+  .hero-home h1 { font-size: clamp(26px, 8.4vw, 34px); letter-spacing: 0; }
+}
+
+/* ヒーロー：写真コラージュをやめ、百貨店の建物図に */
+.hero-building { min-height: 360px; display: flex; align-items: center; justify-content: center; }
+.hero-building .hero-circles { top: 0; right: 8%; }
+.building {
+  width: min(340px, 82%); background: #fff; border: 2px solid #222; border-radius: 6px;
+  overflow: hidden; box-shadow: 10px 10px 0 rgba(34,34,34,.12);
+}
+.building-roof {
+  background: #222; color: #fff; text-align: center; padding: 12px;
+  letter-spacing: 8px; font-weight: 800; font-size: 15px;
+}
+.building-floor {
+  display: grid; grid-template-columns: 54px 1fr 34px; align-items: center; gap: 10px;
+  padding: 13px 16px; border-bottom: 1px solid #e5e5e5; font-size: 13px;
+}
+.building-floor strong { font-size: 17px; letter-spacing: 1px; }
+.building-floor span { color: #555; font-weight: 700; }
+.building-floor i {
+  height: 18px; border: 1px solid #ccc; border-radius: 2px;
+  background: repeating-linear-gradient(90deg, #f3efe4 0 7px, #fff 7px 10px);
+}
+.building-floor.highlight { background: #fff7dd; }
+.building-floor.highlight strong { color: var(--red); }
+.building-entrance {
+  text-align: center; padding: 10px; font-size: 10px; letter-spacing: 5px;
+  font-weight: 800; color: #888; background: #f7f7f7;
+}
+.hero-stamp {
+  position: absolute; left: 2%; bottom: 26px; z-index: 4;
+  width: 82px; height: 82px; border: 2px solid var(--red); border-radius: 50%;
+  color: var(--red); display: flex; align-items: center; justify-content: center;
+  text-align: center; font-size: 13px; font-weight: 800; line-height: 1.5;
+  background: rgba(255,255,255,.82);
+}
+@media (max-width: 600px) {
+  .hero-building { min-height: 320px; }
+  .hero-stamp { width: 70px; height: 70px; font-size: 12px; left: 0; bottom: 10px; }
+}
