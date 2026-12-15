@@ -1245,3 +1245,5 @@ footer { background: #222 !important; }
   .hero-stamp { width: 70px; height: 70px; font-size: 12px; left: 0; bottom: 10px; }
 }
 .sidebar-logo { white-space: nowrap; font-size: 19px; letter-spacing: 1px; }
+.shop-card { position: relative; }
+.fav-heart { border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(34,34,34,.12); }
